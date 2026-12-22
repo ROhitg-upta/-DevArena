@@ -4,6 +4,7 @@ import authRoutes from './auth.routes.js';
 import profileRoutes from './profile.routes.js';
 import hackathonRoutes from './hackathon.routes.js';
 import registrationRoutes from './registration.routes.js';
+import teamRoutes, { hackathonTeamsRouter } from './team.routes.js';
 
 const router = Router();
 
@@ -12,5 +13,7 @@ router.use('/auth', authRoutes);
 router.use('/users', profileRoutes);
 router.use('/hackathons', hackathonRoutes);
 router.use('/hackathons', registrationRoutes);
+router.use('/hackathons', hackathonTeamsRouter);
+router.use('/teams', teamRoutes);
 
 export default router;
