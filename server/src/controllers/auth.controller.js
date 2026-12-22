@@ -80,3 +80,12 @@ export const logout = asyncHandler(async (req, res) => {
     data: null,
   });
 });
+
+export const getCurrentUser = asyncHandler(async (req, res) => {
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Authenticated user retrieved',
+    data: { user: req.user },
+  });
+});
