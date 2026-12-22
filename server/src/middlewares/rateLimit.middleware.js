@@ -28,3 +28,17 @@ export const hackathonWriteRateLimiter = rateLimit({
       data: null,
     }),
 });
+
+export const teamWriteRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) =>
+    sendResponse(res, {
+      statusCode: 429,
+      success: false,
+      message: 'Too many team requests. Please try again later.',
+      data: null,
+    }),
+});
