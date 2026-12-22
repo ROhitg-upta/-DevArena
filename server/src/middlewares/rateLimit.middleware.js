@@ -1,0 +1,16 @@
+import { rateLimit } from 'express-rate-limit';
+import { sendResponse } from '../utils/apiResponse.js';
+
+export const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) =>
+    sendResponse(res, {
+      statusCode: 429,
+      success: false,
+      message: 'Too many authentication attempts. Please try again later.',
+      data: null,
+    }),
+});
