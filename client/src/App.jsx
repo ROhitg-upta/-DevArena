@@ -3,9 +3,13 @@ import { AuthProvider } from '@/context/AuthContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { GuestRoute } from '@/components/auth/GuestRoute';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
+import { RoleGuard } from '@/components/auth/RoleGuard';
 import { HomePage } from '@/pages/HomePage';
 import { HackathonsPage } from '@/pages/HackathonsPage';
 import { HackathonDetailPage } from '@/pages/HackathonDetailPage';
+import { OrganizerDashboardPage } from '@/pages/OrganizerDashboardPage';
+import { CreateHackathonPage } from '@/pages/CreateHackathonPage';
+import { EditHackathonPage } from '@/pages/EditHackathonPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -28,6 +32,30 @@ export function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
+              <Route
+                path="dashboard/hackathons"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <OrganizerDashboardPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/new"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <CreateHackathonPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/:slug/edit"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <EditHackathonPage />
+                  </RoleGuard>
+                }
+              />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />
