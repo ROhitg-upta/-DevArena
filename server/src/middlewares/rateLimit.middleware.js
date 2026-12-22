@@ -14,3 +14,17 @@ export const authRateLimiter = rateLimit({
       data: null,
     }),
 });
+
+export const hackathonWriteRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) =>
+    sendResponse(res, {
+      statusCode: 429,
+      success: false,
+      message: 'Too many hackathon write requests. Please try again later.',
+      data: null,
+    }),
+});

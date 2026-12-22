@@ -1,7 +1,9 @@
 import mongoose from 'mongoose';
 import { Hackathon, PUBLIC_HACKATHON_STATUSES } from '../models/Hackathon.js';
+import { ApiError } from '../utils/apiError.js';
 
 const ORGANIZER_PUBLIC_FIELDS = 'name avatar college githubUsername';
+const MAX_SLUG_RETRIES = 5;
 
 const getTimeframe = (startDate, endDate) => {
   const now = Date.now();
@@ -83,25 +85,97 @@ export const serializeHackathon = (doc, registrationCount = 0) => {
   };
 };
 
+export const generateUniqueSlug = async (title, excludeId = null) => {
+  const baseSlug = slugifyTitle(title);
+  let candidate = baseSlug;
+  let suffix = 2;
+
+  while (true) {
+    const query = excludeId
+      ? { slug: candidate, _id: { $ne: excludeId } }
+      : { slug: candidate };
+    const exists = await Hackathon.exists(query);
+    if (!exists) return candidate;
+    candidate = `${baseSlug}-${suffix}`;
+    suffix += 1;
+  }
+};
+
+export const assertOwnership = (hackathon, user) => {
+  if (!user) {
+    throw ApiError.unauthorized('Authentication required');
+  }
+  if (user.role === 'admin') return;
+  const organizerId = String(hackathon.organizer?._id ?? hackathon.organizer);
+  if (organizerId !== String(user.id)) {
+    throw ApiError.forbidden('You do not have permission to manage this hackathon');
+  }
+};
+
+export const findHackathonForManagement = async (id, user) => {
+  const hackathon = await Hackathon.findById(id);
+  if (!hackathon) {
+    throw ApiError.notFound('Hackathon not found');
+  }
+  assertOwnership(hackathon, user);
+  return hackathon;
+};
+
+export const getHackathonBySlug = async (slug, viewer = null) => {
+  const hackathon = await Hackathon.findOne({ slug }).populate(
+    'organizer',
+    ORGANIZER_PUBLIC_FIELDS
+  );
+
+  if (!hackathon) {
+    throw ApiError.notFound('Hackathon not found');
+  }
+
+  if (hackathon.status === 'draft') {
+    const isAdmin = viewer?.role === 'admin';
+    const isOwner =
+      viewer && String(hackathon.organizer?._id ?? hackathon.organizer) === String(viewer.id);
+    if (!isAdmin && !isOwner) {
+      throw ApiError.notFound('Hackathon not found');
+    }
+  }
+
+  const registrationCount = await getRegistrationCount(hackathon._id);
+  return serializeHackathon(hackathon, registrationCount);
+};
+
 export const createHackathon = async (payload, user) => {
-  const hackathon = await Hackathon.create({
-    title: payload.title,
-    slug: slugifyTitle(payload.title),
-    description: payload.description,
-    theme: payload.theme,
-    mode: payload.mode,
-    venue: payload.mode === 'online' ? '' : payload.venue,
-    startDate: payload.startDate,
-    endDate: payload.endDate,
-    registrationDeadline: payload.registrationDeadline,
-    minTeamSize: payload.minTeamSize,
-    maxTeamSize: payload.maxTeamSize,
-    prizePool: payload.prizePool,
-    rules: payload.rules,
-    tags: payload.tags,
-    organizer: user.id,
-    status: 'draft',
-  });
+  let hackathon = null;
+
+  for (let attempt = 0; attempt < MAX_SLUG_RETRIES; attempt += 1) {
+    const slug = await generateUniqueSlug(payload.title);
+    try {
+      hackathon = await Hackathon.create({
+        title: payload.title,
+        slug,
+        description: payload.description,
+        theme: payload.theme,
+        mode: payload.mode,
+        venue: payload.mode === 'online' ? '' : payload.venue,
+        startDate: payload.startDate,
+        endDate: payload.endDate,
+        registrationDeadline: payload.registrationDeadline,
+        minTeamSize: payload.minTeamSize,
+        maxTeamSize: payload.maxTeamSize,
+        prizePool: payload.prizePool,
+        rules: payload.rules,
+        tags: payload.tags,
+        organizer: user.id,
+        status: 'draft',
+      });
+      break;
+    } catch (error) {
+      if (error?.code === 11000 && error?.keyPattern?.slug && attempt < MAX_SLUG_RETRIES - 1) {
+        continue;
+      }
+      throw error;
+    }
+  }
 
   await hackathon.populate('organizer', ORGANIZER_PUBLIC_FIELDS);
   return serializeHackathon(hackathon, 0);

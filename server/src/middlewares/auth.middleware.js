@@ -28,3 +28,26 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
   req.user = await getUserById(decoded.sub);
   return next();
 });
+
+export const optionalAuth = async (req, _res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    req.user = null;
+    return next();
+  }
+
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    req.user = null;
+    return next();
+  }
+
+  try {
+    const decoded = verifyAccessToken(token);
+    req.user = await getUserById(decoded.sub);
+  } catch {
+    req.user = null;
+  }
+
+  return next();
+};
