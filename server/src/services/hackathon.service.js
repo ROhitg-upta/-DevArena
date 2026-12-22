@@ -50,7 +50,7 @@ export const getRegistrationCount = async (hackathonId) => {
   if (!Registration) return 0;
   return Registration.countDocuments({
     hackathon: hackathonId,
-    status: { $ne: 'withdrawn' },
+    status: { $ne: 'cancelled' },
   });
 };
 
