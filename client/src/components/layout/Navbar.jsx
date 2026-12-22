@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, Moon, Sun, Terminal, User, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, Moon, Sun, Terminal, User, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 
 const NAV_ITEMS = [
-  { label: 'Overview', href: '/#overview' },
+  { label: 'Hackathons', to: '/hackathons' },
   { label: 'Modules', href: '/#modules' },
   { label: 'System Status', href: '/#status' },
 ];
@@ -63,15 +63,33 @@ export function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex" aria-label="Primary">
-          {NAV_ITEMS.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
+          {NAV_ITEMS.map((item) =>
+            item.to ? (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <a
+                key={item.href}
+                href={item.href}
+                className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {item.label}
+              </a>
+            )
+          )}
+          {user && (user.role === 'organizer' || user.role === 'admin') && (
+            <Link
+              to="/dashboard/hackathons"
               className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              {item.label}
-            </a>
-          ))}
+              My Hackathons
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -119,6 +137,14 @@ export function Navbar() {
                     Profile Settings
                   </Link>
                 </DropdownMenuItem>
+                {(user.role === 'organizer' || user.role === 'admin') && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/dashboard/hackathons">
+                      <LayoutDashboard className="h-4 w-4" />
+                      My Hackathons
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onSelect={handleLogout}
@@ -161,16 +187,36 @@ export function Navbar() {
           aria-label="Mobile"
         >
           <div className="flex flex-col gap-1">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
+            {NAV_ITEMS.map((item) =>
+              item.to ? (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {item.label}
+                </a>
+              )
+            )}
+            {user && (user.role === 'organizer' || user.role === 'admin') && (
+              <Link
+                to="/dashboard/hackathons"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
-                {item.label}
-              </a>
-            ))}
+                My Hackathons
+              </Link>
+            )}
             {!isInitializing && !isAuthenticated && (
               <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
                 <Button variant="outline" className="w-full" asChild>

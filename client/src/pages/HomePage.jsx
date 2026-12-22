@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   Award,
@@ -103,7 +104,7 @@ export function HomePage() {
         </p>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <Button size="lg" asChild>
-            <a href="#modules">Explore Roadmap</a>
+            <Link to="/hackathons">Explore Hackathons</Link>
           </Button>
           <Button size="lg" variant="outline" asChild>
             <a href="#status">Check System Status</a>
