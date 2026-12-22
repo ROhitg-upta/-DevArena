@@ -1,9 +1,25 @@
 import mongoose from 'mongoose';
 import { Hackathon, PUBLIC_HACKATHON_STATUSES } from '../models/Hackathon.js';
 import { ApiError } from '../utils/apiError.js';
+import { destroyImageSafely } from '../utils/cloudinaryUpload.js';
 
 const ORGANIZER_PUBLIC_FIELDS = 'name avatar college githubUsername';
 const MAX_SLUG_RETRIES = 5;
+const EDITABLE_FIELDS = [
+  'title',
+  'description',
+  'theme',
+  'mode',
+  'venue',
+  'startDate',
+  'endDate',
+  'registrationDeadline',
+  'minTeamSize',
+  'maxTeamSize',
+  'prizePool',
+  'rules',
+  'tags',
+];
 
 const getTimeframe = (startDate, endDate) => {
   const now = Date.now();
@@ -258,4 +274,111 @@ export const listMyHackathons = async (query = {}, user) => {
       totalPages: total === 0 ? 0 : Math.ceil(total / limit),
     },
   };
+};
+
+export const updateHackathon = async (id, payload, user) => {
+  const hackathon = await findHackathonForManagement(id, user);
+
+  if (hackathon.status === 'cancelled' || hackathon.status === 'completed') {
+    throw ApiError.badRequest(`Cannot edit a ${hackathon.status} hackathon`);
+  }
+
+  const titleChanged =
+    payload.title !== undefined && payload.title.trim() !== hackathon.title;
+
+  for (const field of EDITABLE_FIELDS) {
+    if (payload[field] !== undefined) {
+      hackathon[field] = payload[field];
+    }
+  }
+
+  if (hackathon.mode === 'online') {
+    hackathon.venue = '';
+  }
+
+  if (titleChanged && hackathon.status === 'draft') {
+    hackathon.slug = await generateUniqueSlug(hackathon.title, hackathon._id);
+  }
+
+  await hackathon.save();
+  await hackathon.populate('organizer', ORGANIZER_PUBLIC_FIELDS);
+
+  const registrationCount = await getRegistrationCount(hackathon._id);
+  return serializeHackathon(hackathon, registrationCount);
+};
+
+export const publishHackathon = async (id, user) => {
+  const hackathon = await findHackathonForManagement(id, user);
+
+  if (hackathon.status !== 'draft') {
+    throw ApiError.badRequest(`Only draft hackathons can be published (current: ${hackathon.status})`);
+  }
+
+  const missing = [];
+  if (!hackathon.banner?.url) {
+    missing.push('banner image');
+  }
+  if (!Array.isArray(hackathon.rules) || hackathon.rules.length === 0) {
+    missing.push('at least one rule');
+  }
+  if (!hackathon.startDate || !hackathon.endDate || !hackathon.registrationDeadline) {
+    missing.push('complete schedule dates');
+  } else {
+    if (hackathon.registrationDeadline >= hackathon.startDate) {
+      missing.push('registration deadline before start date');
+    }
+    if (hackathon.endDate <= hackathon.startDate) {
+      missing.push('end date after start date');
+    }
+    if (hackathon.endDate <= new Date()) {
+      missing.push('end date in the future');
+    }
+  }
+  if ((hackathon.mode === 'offline' || hackathon.mode === 'hybrid') && !hackathon.venue?.trim()) {
+    missing.push('venue for offline/hybrid mode');
+  }
+
+  if (missing.length > 0) {
+    throw ApiError.badRequest(`Cannot publish hackathon. Missing or invalid: ${missing.join(', ')}.`);
+  }
+
+  hackathon.status = 'published';
+  await hackathon.save();
+  await hackathon.populate('organizer', ORGANIZER_PUBLIC_FIELDS);
+
+  const registrationCount = await getRegistrationCount(hackathon._id);
+  return serializeHackathon(hackathon, registrationCount);
+};
+
+export const cancelHackathon = async (id, user) => {
+  const hackathon = await findHackathonForManagement(id, user);
+
+  if (hackathon.status === 'cancelled') {
+    throw ApiError.badRequest('Hackathon is already cancelled');
+  }
+  if (hackathon.status === 'completed') {
+    throw ApiError.badRequest('Cannot cancel a completed hackathon');
+  }
+
+  hackathon.status = 'cancelled';
+  await hackathon.save();
+  await hackathon.populate('organizer', ORGANIZER_PUBLIC_FIELDS);
+
+  const registrationCount = await getRegistrationCount(hackathon._id);
+  return serializeHackathon(hackathon, registrationCount);
+};
+
+export const deleteHackathon = async (id, user) => {
+  const hackathon = await findHackathonForManagement(id, user);
+
+  const registrationCount = await getRegistrationCount(hackathon._id);
+  if (registrationCount > 0) {
+    throw ApiError.conflict(
+      'Cannot delete a hackathon with active registrations. Cancel it instead.'
+    );
+  }
+
+  const bannerPublicId = hackathon.banner?.publicId || '';
+  await hackathon.deleteOne();
+  await destroyImageSafely(bannerPublicId, 'hackathon banner');
 };
