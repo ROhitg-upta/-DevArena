@@ -1,7 +1,18 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Menu, Moon, Sun, Terminal, X } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { LogOut, Menu, Moon, Sun, Terminal, User, X } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import { Avatar } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 const NAV_ITEMS = [
   { label: 'Overview', href: '/#overview' },
@@ -9,7 +20,17 @@ const NAV_ITEMS = [
   { label: 'System Status', href: '/#status' },
 ];
 
+const getInitials = (name = '') =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'DA';
+
 export function Navbar() {
+  const { user, isAuthenticated, isInitializing, logout } = useAuth();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isDark, setIsDark] = useState(() => {
     if (typeof window === 'undefined') return true;
@@ -21,6 +42,12 @@ export function Navbar() {
     document.documentElement.classList.toggle('dark', isDark);
     window.localStorage.setItem('devarena-theme', isDark ? 'dark' : 'light');
   }, [isDark]);
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileOpen(false);
+    navigate('/login');
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-md">
@@ -57,6 +84,64 @@ export function Navbar() {
             {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
 
+          {!isInitializing && isAuthenticated && user ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  className="flex items-center gap-2 rounded-full p-0.5 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  aria-label="Open account menu"
+                >
+                  <Avatar
+                    src={user.avatar?.url}
+                    alt={user.name}
+                    fallback={getInitials(user.name)}
+                    className="h-8 w-8"
+                  />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-60">
+                <DropdownMenuLabel className="flex flex-col gap-1 py-2 font-normal">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-semibold text-foreground">
+                      {user.name}
+                    </span>
+                    <Badge variant="secondary" className="capitalize">
+                      {user.role}
+                    </Badge>
+                  </div>
+                  <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/profile">
+                    <User className="h-4 w-4" />
+                    Profile Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={handleLogout}
+                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Log out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            !isInitializing && (
+              <div className="hidden items-center gap-2 md:flex">
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to="/login">Log in</Link>
+                </Button>
+                <Button size="sm" asChild>
+                  <Link to="/register">Sign up</Link>
+                </Button>
+              </div>
+            )
+          )}
+
           <Button
             variant="ghost"
             size="icon"
@@ -86,6 +171,20 @@ export function Navbar() {
                 {item.label}
               </a>
             ))}
+            {!isInitializing && !isAuthenticated && (
+              <div className="mt-2 flex flex-col gap-2 border-t border-border pt-3">
+                <Button variant="outline" className="w-full" asChild>
+                  <Link to="/login" onClick={() => setMobileOpen(false)}>
+                    Log in
+                  </Link>
+                </Button>
+                <Button className="w-full" asChild>
+                  <Link to="/register" onClick={() => setMobileOpen(false)}>
+                    Sign up
+                  </Link>
+                </Button>
+              </div>
+            )}
           </div>
         </nav>
       )}
