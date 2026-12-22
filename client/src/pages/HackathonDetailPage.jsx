@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/hackathons/EmptyState';
 import { StatusBadge } from '@/components/hackathons/StatusBadge';
+import { RegistrationPanel } from '@/components/teams/RegistrationPanel';
 
 const formatDateTime = (value) => {
   if (!value) return 'TBD';
@@ -218,6 +219,8 @@ export function HackathonDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <RegistrationPanel hackathon={hackathon} onRegistrationChange={loadHackathon} />
+
           <Card>
             <CardHeader>
               <CardTitle>Key Details</CardTitle>
@@ -280,11 +283,11 @@ export function HackathonDetailPage() {
                 </div>
               )}
 
-              <div className="rounded-lg border border-border bg-muted/40 p-3 text-center text-xs text-muted-foreground">
+              <div className="rounded-lg border border-border bg-muted/40 p-3 text-center text-xs text-muted-foreground tabular-nums">
                 <span className="font-semibold text-foreground">
                   {hackathon.registrationCount}
                 </span>{' '}
-                registered · Team registration arrives in Module 4
+                participant{hackathon.registrationCount === 1 ? '' : 's'} registered
               </div>
             </CardContent>
           </Card>
