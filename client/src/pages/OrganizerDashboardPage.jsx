@@ -10,6 +10,7 @@ import {
   Rocket,
   Trash2,
   Trophy,
+  Users,
 } from 'lucide-react';
 import {
   cancelHackathonApi,
@@ -247,6 +248,13 @@ export function OrganizerDashboardPage() {
                         </Link>
                       </Button>
                     )}
+
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/dashboard/hackathons/${hackathon.id}/teams`}>
+                        <Users className="h-3.5 w-3.5" />
+                        Teams
+                      </Link>
+                    </Button>
 
                     {hackathon.status === 'draft' && (
                       <Button

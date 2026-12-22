@@ -11,6 +11,8 @@ import { HackathonDetailPage } from '@/pages/HackathonDetailPage';
 import { OrganizerDashboardPage } from '@/pages/OrganizerDashboardPage';
 import { CreateHackathonPage } from '@/pages/CreateHackathonPage';
 import { EditHackathonPage } from '@/pages/EditHackathonPage';
+import { MyTeamPage } from '@/pages/MyTeamPage';
+import { OrganizerTeamsPage } from '@/pages/OrganizerTeamsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -34,11 +36,20 @@ export function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="teams" element={<MyTeamPage />} />
               <Route
                 path="dashboard/hackathons"
                 element={
                   <RoleGuard allowedRoles={['organizer']}>
                     <OrganizerDashboardPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/:hackathonId/teams"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <OrganizerTeamsPage />
                   </RoleGuard>
                 }
               />

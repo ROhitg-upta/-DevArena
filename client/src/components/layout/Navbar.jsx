@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Menu, Moon, Sun, Terminal, User, X } from 'lucide-react';
+import { LayoutDashboard, LogOut, Menu, Moon, Sun, Terminal, User, Users, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -90,6 +90,14 @@ export function Navbar() {
               My Hackathons
             </Link>
           )}
+          {isAuthenticated && (
+            <Link
+              to="/teams"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              My Teams
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
@@ -135,6 +143,12 @@ export function Navbar() {
                   <Link to="/profile">
                     <User className="h-4 w-4" />
                     Profile Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/teams">
+                    <Users className="h-4 w-4" />
+                    My Teams
                   </Link>
                 </DropdownMenuItem>
                 {(user.role === 'organizer' || user.role === 'admin') && (
@@ -215,6 +229,15 @@ export function Navbar() {
                 className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 My Hackathons
+              </Link>
+            )}
+            {isAuthenticated && (
+              <Link
+                to="/teams"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                My Teams
               </Link>
             )}
             {!isInitializing && !isAuthenticated && (
