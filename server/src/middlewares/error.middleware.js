@@ -1,3 +1,4 @@
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/apiError.js';
@@ -47,6 +48,15 @@ export const globalErrorHandler = (err, _req, res, _next) => {
   } else if (err?.name === 'TokenExpiredError') {
     statusCode = 401;
     message = 'Authentication token has expired';
+  } else if (err instanceof multer.MulterError) {
+    statusCode = 400;
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      message = 'Avatar image must be 2MB or smaller';
+    } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+      message = 'Unexpected file field. Use field name "avatar".';
+    } else {
+      message = err.message || 'File upload failed';
+    }
   } else if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     statusCode = 400;
     message = 'Malformed JSON payload';

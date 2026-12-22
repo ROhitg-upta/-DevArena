@@ -1,6 +1,6 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendResponse } from '../utils/apiResponse.js';
-import { getProfile, updateProfile } from '../services/profile.service.js';
+import { getProfile, updateAvatar, updateProfile } from '../services/profile.service.js';
 
 export const getMyProfile = asyncHandler(async (req, res) => {
   const user = await getProfile(req.user.id);
@@ -18,6 +18,16 @@ export const updateMyProfile = asyncHandler(async (req, res) => {
     statusCode: 200,
     success: true,
     message: 'Profile updated successfully',
+    data: { user },
+  });
+});
+
+export const updateMyAvatar = asyncHandler(async (req, res) => {
+  const user = await updateAvatar(req.user.id, req.file);
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Avatar updated successfully',
     data: { user },
   });
 });
