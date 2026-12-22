@@ -1,0 +1,69 @@
+import { ZodError } from 'zod';
+import { env } from '../config/env.js';
+import { ApiError } from '../utils/apiError.js';
+import { sendResponse } from '../utils/apiResponse.js';
+
+export const notFoundHandler = (req, _res, next) => {
+  next(ApiError.notFound(`Route not found: ${req.method} ${req.originalUrl}`));
+};
+
+export const globalErrorHandler = (err, _req, res, _next) => {
+  let statusCode = 500;
+  let message = 'Internal server error';
+  let data = null;
+
+  if (err instanceof ApiError) {
+    statusCode = err.statusCode;
+    message = err.message;
+    data = err.data ?? null;
+  } else if (err instanceof ZodError) {
+    statusCode = 400;
+    message = 'Validation failed';
+    data = {
+      errors: err.issues.map((issue) => ({
+        field: issue.path.join('.'),
+        message: issue.message,
+      })),
+    };
+  } else if (err?.name === 'ValidationError' && err?.errors) {
+    statusCode = 400;
+    message = 'Validation failed';
+    data = {
+      errors: Object.values(err.errors).map((e) => ({
+        field: e.path,
+        message: e.message,
+      })),
+    };
+  } else if (err?.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid ${err.path}: ${err.value}`;
+  } else if (err?.code === 11000) {
+    const field = Object.keys(err.keyPattern || err.keyValue || {})[0] || 'field';
+    statusCode = 409;
+    message = `Duplicate value for ${field}`;
+  } else if (err?.name === 'JsonWebTokenError') {
+    statusCode = 401;
+    message = 'Invalid authentication token';
+  } else if (err?.name === 'TokenExpiredError') {
+    statusCode = 401;
+    message = 'Authentication token has expired';
+  } else if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    statusCode = 400;
+    message = 'Malformed JSON payload';
+  }
+
+  if (statusCode >= 500 && env.NODE_ENV !== 'test') {
+    console.error('[ERROR]', err);
+  }
+
+  if (statusCode >= 500 && env.NODE_ENV === 'development' && !data) {
+    data = { stack: err?.stack };
+  }
+
+  return sendResponse(res, {
+    statusCode,
+    success: false,
+    message,
+    data,
+  });
+};

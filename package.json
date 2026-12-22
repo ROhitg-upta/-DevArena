@@ -1,0 +1,15 @@
+{
+  "name": "devarena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DevArena — Production-grade MERN hackathon management platform",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "start:server": "npm --prefix server run start",
+    "build:client": "npm --prefix client run build",
+    "check:server": "npm --prefix server run check",
+    "build": "npm run check:server && npm run build:client"
+  }
+}
