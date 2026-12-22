@@ -51,9 +51,12 @@ export const globalErrorHandler = (err, _req, res, _next) => {
   } else if (err instanceof multer.MulterError) {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'Avatar image must be 2MB or smaller';
+      message =
+        err.field === 'banner'
+          ? 'Banner image must be 3MB or smaller'
+          : 'Avatar image must be 2MB or smaller';
     } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
-      message = 'Unexpected file field. Use field name "avatar".';
+      message = 'Unexpected file field in upload request';
     } else {
       message = err.message || 'File upload failed';
     }

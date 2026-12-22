@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 import { Hackathon, PUBLIC_HACKATHON_STATUSES } from '../models/Hackathon.js';
 import { ApiError } from '../utils/apiError.js';
-import { destroyImageSafely } from '../utils/cloudinaryUpload.js';
+import {
+  assertValidImageFile,
+  destroyImageSafely,
+  uploadImageBuffer,
+} from '../utils/cloudinaryUpload.js';
 
 const ORGANIZER_PUBLIC_FIELDS = 'name avatar college githubUsername';
 const MAX_SLUG_RETRIES = 5;
@@ -381,4 +385,40 @@ export const deleteHackathon = async (id, user) => {
   const bannerPublicId = hackathon.banner?.publicId || '';
   await hackathon.deleteOne();
   await destroyImageSafely(bannerPublicId, 'hackathon banner');
+};
+
+export const updateHackathonBanner = async (id, file, user) => {
+  assertValidImageFile(file, 'Banner image');
+
+  const hackathon = await findHackathonForManagement(id, user);
+  const oldPublicId = hackathon.banner?.publicId || '';
+
+  const uploaded = await uploadImageBuffer(file.buffer, {
+    folder: 'devarena/banners',
+    transformation: [
+      { width: 1600, height: 900, crop: 'limit' },
+      { quality: 'auto', fetch_format: 'auto' },
+    ],
+  });
+
+  const newBanner = {
+    url: uploaded.secure_url,
+    publicId: uploaded.public_id,
+  };
+
+  try {
+    hackathon.banner = newBanner;
+    await hackathon.save();
+  } catch (error) {
+    await destroyImageSafely(newBanner.publicId, 'hackathon banner');
+    throw error;
+  }
+
+  if (oldPublicId) {
+    await destroyImageSafely(oldPublicId, 'hackathon banner');
+  }
+
+  await hackathon.populate('organizer', ORGANIZER_PUBLIC_FIELDS);
+  const registrationCount = await getRegistrationCount(hackathon._id);
+  return serializeHackathon(hackathon, registrationCount);
 };

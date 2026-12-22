@@ -9,6 +9,7 @@ import {
   listPublicHackathons,
   publishHackathon,
   updateHackathon,
+  updateHackathonBanner,
 } from '../services/hackathon.service.js';
 
 export const create = asyncHandler(async (req, res) => {
@@ -92,5 +93,19 @@ export const remove = asyncHandler(async (req, res) => {
     success: true,
     message: 'Hackathon deleted successfully',
     data: null,
+  });
+});
+
+export const uploadBannerImage = asyncHandler(async (req, res) => {
+  const hackathon = await updateHackathonBanner(
+    req.validated.params.id,
+    req.file,
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Hackathon banner updated successfully',
+    data: { hackathon },
   });
 });

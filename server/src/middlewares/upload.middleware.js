@@ -5,6 +5,7 @@ import { ApiError } from '../utils/apiError.js';
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const MAX_BANNER_BYTES = 3 * 1024 * 1024;
 
 const storage = multer.memoryStorage();
 
@@ -16,11 +17,22 @@ const imageFileFilter = (_req, file, cb) => {
   return cb(null, true);
 };
 
-export const uploadAvatar = multer({
-  storage,
-  fileFilter: imageFileFilter,
-  limits: {
-    fileSize: MAX_AVATAR_BYTES,
-    files: 1,
-  },
-}).single('avatar');
+export const createImageUpload = ({ fieldName, maxBytes }) =>
+  multer({
+    storage,
+    fileFilter: imageFileFilter,
+    limits: {
+      fileSize: maxBytes,
+      files: 1,
+    },
+  }).single(fieldName);
+
+export const uploadAvatar = createImageUpload({
+  fieldName: 'avatar',
+  maxBytes: MAX_AVATAR_BYTES,
+});
+
+export const uploadBanner = createImageUpload({
+  fieldName: 'banner',
+  maxBytes: MAX_BANNER_BYTES,
+});

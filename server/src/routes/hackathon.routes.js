@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { optionalAuth, requireAuth } from '../middlewares/auth.middleware.js';
 import { requireRole } from '../middlewares/role.middleware.js';
 import { hackathonWriteRateLimiter } from '../middlewares/rateLimit.middleware.js';
+import { uploadBanner } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createHackathonSchema,
@@ -19,6 +20,7 @@ import {
   publish,
   remove,
   update,
+  uploadBannerImage,
 } from '../controllers/hackathon.controller.js';
 
 const router = Router();
@@ -58,6 +60,15 @@ router.patch(
   requireRole('organizer'),
   validate(idParamSchema),
   cancel
+);
+router.patch(
+  '/:id/banner',
+  hackathonWriteRateLimiter,
+  requireAuth,
+  requireRole('organizer'),
+  validate(idParamSchema),
+  uploadBanner,
+  uploadBannerImage
 );
 router.delete(
   '/:id',
