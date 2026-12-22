@@ -64,6 +64,16 @@ api.interceptors.request.use(
   (error) => Promise.reject(normalizeError(error))
 );
 
+const AUTH_PATHS_SKIP_REFRESH = [
+  '/auth/refresh',
+  '/auth/login',
+  '/auth/register',
+  '/auth/logout',
+];
+
+const shouldSkipRefresh = (url = '') =>
+  AUTH_PATHS_SKIP_REFRESH.some((path) => url.includes(path));
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -75,8 +85,7 @@ api.interceptors.response.use(
       refreshAccessToken &&
       originalRequest &&
       !originalRequest._retry &&
-      !originalRequest.url?.includes('/auth/refresh') &&
-      !originalRequest.url?.includes('/auth/login')
+      !shouldSkipRefresh(originalRequest.url)
     ) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
