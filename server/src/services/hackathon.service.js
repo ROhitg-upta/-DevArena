@@ -201,32 +201,68 @@ export const createHackathon = async (payload, user) => {
   return serializeHackathon(hackathon, 0);
 };
 
-export const listPublicHackathons = async (query = {}) => {
-  const page = Math.max(1, Number(query.page) || 1);
-  const limit = Math.min(24, Math.max(1, Number(query.limit) || 12));
-  const skip = (page - 1) * limit;
+const escapeRegex = (value = '') =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-  if (query.status === 'draft') {
-    return {
-      hackathons: [],
-      pagination: { total: 0, page, limit, totalPages: 0 },
-    };
+const buildSortSpec = (sort = 'newest') => {
+  switch (sort) {
+    case 'startDate':
+      return { startDate: 1, createdAt: -1 };
+    case 'prizePool':
+      return { prizePool: -1, createdAt: -1 };
+    case 'newest':
+    default:
+      return { createdAt: -1 };
   }
+};
 
-  const filter = {
-    status: query.status
-      ? query.status
-      : { $in: PUBLIC_HACKATHON_STATUSES },
-  };
-
+const applyCommonListFilters = (filter, query = {}) => {
   if (query.mode) {
     filter.mode = query.mode;
   }
 
+  if (query.search) {
+    const safePattern = new RegExp(escapeRegex(query.search), 'i');
+    filter.$or = [
+      { title: safePattern },
+      { theme: safePattern },
+      { tags: safePattern },
+    ];
+  }
+
+  const now = new Date();
+  if (query.timeframe === 'upcoming') {
+    filter.startDate = { $gt: now };
+    if (!query.status) {
+      filter.status = filter.status
+        ? { $in: PUBLIC_HACKATHON_STATUSES.filter((s) => s !== 'cancelled') }
+        : { $ne: 'cancelled' };
+    }
+  } else if (query.timeframe === 'live') {
+    filter.startDate = { $lte: now };
+    filter.endDate = { $gte: now };
+    if (!query.status) {
+      filter.status = filter.status
+        ? { $in: PUBLIC_HACKATHON_STATUSES.filter((s) => s !== 'cancelled') }
+        : { $ne: 'cancelled' };
+    }
+  } else if (query.timeframe === 'past') {
+    filter.endDate = { $lt: now };
+  }
+
+  return filter;
+};
+
+const executePaginatedList = async (filter, query = {}) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(24, Math.max(1, Number(query.limit) || 12));
+  const skip = (page - 1) * limit;
+  const sort = buildSortSpec(query.sort);
+
   const [docs, total] = await Promise.all([
     Hackathon.find(filter)
       .populate('organizer', ORGANIZER_PUBLIC_FIELDS)
-      .sort({ createdAt: -1 })
+      .sort(sort)
       .skip(skip)
       .limit(limit),
     Hackathon.countDocuments(filter),
@@ -247,37 +283,33 @@ export const listPublicHackathons = async (query = {}) => {
   };
 };
 
-export const listMyHackathons = async (query = {}, user) => {
+export const listPublicHackathons = async (query = {}) => {
   const page = Math.max(1, Number(query.page) || 1);
   const limit = Math.min(24, Math.max(1, Number(query.limit) || 12));
-  const skip = (page - 1) * limit;
 
-  const filter = { organizer: user.id };
-  if (query.status) filter.status = query.status;
-  if (query.mode) filter.mode = query.mode;
+  if (query.status === 'draft') {
+    return {
+      hackathons: [],
+      pagination: { total: 0, page, limit, totalPages: 0 },
+    };
+  }
 
-  const [docs, total] = await Promise.all([
-    Hackathon.find(filter)
-      .populate('organizer', ORGANIZER_PUBLIC_FIELDS)
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit),
-    Hackathon.countDocuments(filter),
-  ]);
-
-  const hackathons = await Promise.all(
-    docs.map(async (doc) => serializeHackathon(doc, await getRegistrationCount(doc._id)))
-  );
-
-  return {
-    hackathons,
-    pagination: {
-      total,
-      page,
-      limit,
-      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
-    },
+  const filter = {
+    status: query.status ? query.status : { $in: PUBLIC_HACKATHON_STATUSES },
   };
+
+  applyCommonListFilters(filter, query);
+  return executePaginatedList(filter, query);
+};
+
+export const listMyHackathons = async (query = {}, user) => {
+  const filter = { organizer: user.id };
+  if (query.status) {
+    filter.status = query.status;
+  }
+
+  applyCommonListFilters(filter, query);
+  return executePaginatedList(filter, query);
 };
 
 export const updateHackathon = async (id, payload, user) => {
