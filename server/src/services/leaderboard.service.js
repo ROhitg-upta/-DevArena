@@ -4,6 +4,7 @@ import { Score } from '../models/Score.js';
 import { Submission } from '../models/Submission.js';
 import { Team } from '../models/Team.js';
 import { ApiError } from '../utils/apiError.js';
+import { assertHackathonOrganizerOrAdmin } from './rubric.service.js';
 
 const idOf = (value) => String(value?._id ?? value ?? '');
 
@@ -157,5 +158,70 @@ export const getHackathonLeaderboard = async (hackathonId, viewer = null) => {
     resultsPublishedAt: hackathon.resultsPublishedAt ?? null,
     summary,
     leaderboard,
+  };
+};
+
+const escapeCsvCell = (rawValue) => {
+  let str = String(rawValue ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+};
+
+export const publishHackathonResults = async (hackathonId, user) => {
+  const hackathon = await assertHackathonOrganizerOrAdmin(hackathonId, user);
+
+  if (!hackathon.resultsPublished) {
+    hackathon.resultsPublished = true;
+    hackathon.resultsPublishedAt = new Date();
+    await hackathon.save();
+  }
+
+  const { leaderboard, summary } = await computeLeaderboardEntries(hackathonId);
+
+  return {
+    hackathon: {
+      id: idOf(hackathon),
+      title: hackathon.title,
+      slug: hackathon.slug,
+      theme: hackathon.theme,
+      status: hackathon.status,
+      resultsPublished: true,
+      resultsPublishedAt: hackathon.resultsPublishedAt,
+    },
+    resultsPublished: true,
+    resultsPublishedAt: hackathon.resultsPublishedAt,
+    summary,
+    leaderboard,
+  };
+};
+
+export const buildLeaderboardCsv = async (hackathonId, user) => {
+  const hackathon = await assertHackathonOrganizerOrAdmin(hackathonId, user);
+  const { leaderboard } = await computeLeaderboardEntries(hackathonId);
+
+  const header = ['Rank', 'Team', 'Project', 'Average Score', 'Judges Scored', 'Submitted At'];
+  const rows = leaderboard.map((entry) => [
+    entry.rank,
+    entry.team.name,
+    entry.submission.title,
+    entry.averageScore.toFixed(2),
+    entry.judgesCount,
+    entry.submission.submittedAt ? new Date(entry.submission.submittedAt).toISOString() : '',
+  ]);
+
+  const csvLines = [
+    header.join(','),
+    ...rows.map((cells) => cells.map(escapeCsvCell).join(',')),
+  ];
+
+  const safeSlug = String(hackathon.slug || 'hackathon')
+    .replace(/[^a-z0-9-_]/gi, '-')
+    .toLowerCase();
+
+  return {
+    filename: `${safeSlug}-leaderboard.csv`,
+    csv: csvLines.join('\r\n'),
   };
 };

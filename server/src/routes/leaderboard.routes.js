@@ -1,8 +1,13 @@
 import { Router } from 'express';
-import { optionalAuth } from '../middlewares/auth.middleware.js';
+import { optionalAuth, requireAuth } from '../middlewares/auth.middleware.js';
+import { requireRole } from '../middlewares/role.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import { hackathonIdParamSchema } from '../validators/rubric.validator.js';
-import { getLeaderboard } from '../controllers/leaderboard.controller.js';
+import {
+  exportLeaderboardCsv,
+  getLeaderboard,
+  publishResults,
+} from '../controllers/leaderboard.controller.js';
 
 const router = Router();
 
@@ -11,6 +16,20 @@ router.get(
   optionalAuth,
   validate(hackathonIdParamSchema),
   getLeaderboard
+);
+router.patch(
+  '/:hackathonId/results/publish',
+  requireAuth,
+  requireRole('organizer'),
+  validate(hackathonIdParamSchema),
+  publishResults
+);
+router.get(
+  '/:hackathonId/leaderboard/export',
+  requireAuth,
+  requireRole('organizer'),
+  validate(hackathonIdParamSchema),
+  exportLeaderboardCsv
 );
 
 export default router;
