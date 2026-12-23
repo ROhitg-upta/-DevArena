@@ -35,6 +35,9 @@ import { ResponsiveModal } from '@/components/ui/responsive-modal';
 import { CountdownTimer } from '@/components/hackathons/CountdownTimer';
 import { EmptyState } from '@/components/hackathons/EmptyState';
 import { CompletenessMeter } from '@/components/submissions/CompletenessMeter';
+import { ProjectPreviewCard } from '@/components/submissions/ProjectPreviewCard';
+import { ScreenshotGallery } from '@/components/submissions/ScreenshotGallery';
+import { ThumbnailUploader } from '@/components/submissions/ThumbnailUploader';
 
 const STEPS = [
   { id: 1, title: 'Basics' },
@@ -693,7 +696,7 @@ export function SubmissionWorkspacePage({ mediaSlot = null, previewSlot = null }
               )}
 
               {step === 4 && (
-                <div className="space-y-5">
+                <div className="space-y-6">
                   {mediaSlot ? (
                     typeof mediaSlot === 'function'
                       ? mediaSlot({
@@ -704,9 +707,21 @@ export function SubmissionWorkspacePage({ mediaSlot = null, previewSlot = null }
                         })
                       : mediaSlot
                   ) : (
-                    <p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-                      Media uploader loads here.
-                    </p>
+                    <>
+                      <ThumbnailUploader
+                        submission={submission}
+                        onUploaded={setSubmission}
+                        isReadOnly={isReadOnly}
+                        onRequireDraft={() => persistDraft(form)}
+                      />
+                      <div className="border-t border-border pt-5">
+                        <ScreenshotGallery
+                          submission={submission}
+                          onUpdated={setSubmission}
+                          isReadOnly={isReadOnly}
+                        />
+                      </div>
+                    </>
                   )}
                 </div>
               )}
@@ -783,9 +798,13 @@ export function SubmissionWorkspacePage({ mediaSlot = null, previewSlot = null }
 
         <aside className="space-y-4">
           <CompletenessMeter checklist={checklist} />
-          {typeof previewSlot === 'function'
-            ? previewSlot({ form, submission, team })
-            : previewSlot}
+          {previewSlot ? (
+            typeof previewSlot === 'function'
+              ? previewSlot({ form, submission, team })
+              : previewSlot
+          ) : (
+            <ProjectPreviewCard form={form} submission={submission} team={team} />
+          )}
         </aside>
       </div>
 
