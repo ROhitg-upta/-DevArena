@@ -96,6 +96,8 @@ export const serializeHackathon = (doc, registrationCount = 0) => {
       ? plain.judges.map((j) => String(j?._id ?? j))
       : [],
     status: plain.status,
+    resultsPublished: Boolean(plain.resultsPublished),
+    resultsPublishedAt: plain.resultsPublishedAt ?? null,
     rules: Array.isArray(plain.rules) ? plain.rules : [],
     tags: Array.isArray(plain.tags) ? plain.tags : [],
     registrationCount,

@@ -117,6 +117,15 @@ const hackathonSchema = new mongoose.Schema(
       default: 'draft',
       index: true,
     },
+    resultsPublished: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    resultsPublishedAt: {
+      type: Date,
+      default: null,
+    },
     rules: {
       type: [String],
       default: [],

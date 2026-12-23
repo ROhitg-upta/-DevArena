@@ -8,6 +8,7 @@ import teamRoutes, { hackathonTeamsRouter } from './team.routes.js';
 import submissionRoutes, { hackathonSubmissionsRouter } from './submission.routes.js';
 import rubricRoutes from './rubric.routes.js';
 import judgingRoutes, { hackathonJudgesRouter } from './judging.routes.js';
+import leaderboardRoutes from './leaderboard.routes.js';
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.use('/hackathons', hackathonTeamsRouter);
 router.use('/hackathons', hackathonSubmissionsRouter);
 router.use('/hackathons', rubricRoutes);
 router.use('/hackathons', hackathonJudgesRouter);
+router.use('/hackathons', leaderboardRoutes);
 router.use('/teams', teamRoutes);
 router.use('/submissions', submissionRoutes);
 router.use('/judge', judgingRoutes);
