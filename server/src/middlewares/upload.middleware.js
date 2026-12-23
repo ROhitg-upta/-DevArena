@@ -6,6 +6,8 @@ const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const MAX_BANNER_BYTES = 3 * 1024 * 1024;
+const MAX_PROJECT_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_SCREENSHOTS_COUNT = 5;
 
 const storage = multer.memoryStorage();
 
@@ -27,6 +29,16 @@ export const createImageUpload = ({ fieldName, maxBytes }) =>
     },
   }).single(fieldName);
 
+export const createMultiImageUpload = ({ fieldName, maxBytes, maxCount }) =>
+  multer({
+    storage,
+    fileFilter: imageFileFilter,
+    limits: {
+      fileSize: maxBytes,
+      files: maxCount,
+    },
+  }).array(fieldName, maxCount);
+
 export const uploadAvatar = createImageUpload({
   fieldName: 'avatar',
   maxBytes: MAX_AVATAR_BYTES,
@@ -35,4 +47,15 @@ export const uploadAvatar = createImageUpload({
 export const uploadBanner = createImageUpload({
   fieldName: 'banner',
   maxBytes: MAX_BANNER_BYTES,
+});
+
+export const uploadThumbnail = createImageUpload({
+  fieldName: 'thumbnail',
+  maxBytes: MAX_PROJECT_IMAGE_BYTES,
+});
+
+export const uploadScreenshots = createMultiImageUpload({
+  fieldName: 'screenshots',
+  maxBytes: MAX_PROJECT_IMAGE_BYTES,
+  maxCount: MAX_SCREENSHOTS_COUNT,
 });

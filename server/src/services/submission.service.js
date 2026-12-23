@@ -4,6 +4,11 @@ import { Submission } from '../models/Submission.js';
 import { Team } from '../models/Team.js';
 import { ApiError } from '../utils/apiError.js';
 import {
+  assertValidImageFile,
+  destroyImageSafely,
+  uploadImageBuffer,
+} from '../utils/cloudinaryUpload.js';
+import {
   isValidDemoVideoUrl,
   isValidGithubRepoUrl,
   isValidHttpUrl,
@@ -483,6 +488,45 @@ export const submitProject = async (submissionId, user) => {
   await submission.save();
   await populateSubmission(submission);
 
+  return serializeSubmission(submission, {
+    includePrivate: true,
+    teamDoc: team,
+    hackathonDoc: hackathon,
+  });
+};
+
+export const updateSubmissionThumbnail = async (submissionId, file, user) => {
+  assertValidImageFile(file, 'Thumbnail image');
+
+  const { submission, hackathon, team } = await loadSubmissionForLeaderWrite(submissionId, user);
+  const oldPublicId = submission.thumbnail?.publicId || '';
+
+  const uploaded = await uploadImageBuffer(file.buffer, {
+    folder: 'devarena/submissions/thumbnails',
+    transformation: [
+      { width: 1200, height: 675, crop: 'limit' },
+      { quality: 'auto', fetch_format: 'auto' },
+    ],
+  });
+
+  const newThumbnail = {
+    url: uploaded.secure_url,
+    publicId: uploaded.public_id,
+  };
+
+  try {
+    submission.thumbnail = newThumbnail;
+    await submission.save();
+  } catch (error) {
+    await destroyImageSafely(newThumbnail.publicId, 'submission thumbnail');
+    throw error;
+  }
+
+  if (oldPublicId) {
+    await destroyImageSafely(oldPublicId, 'submission thumbnail');
+  }
+
+  await populateSubmission(submission);
   return serializeSubmission(submission, {
     includePrivate: true,
     teamDoc: team,

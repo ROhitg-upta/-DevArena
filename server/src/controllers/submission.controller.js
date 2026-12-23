@@ -6,6 +6,7 @@ import {
   getSubmissionById,
   submitProject,
   updateSubmission,
+  updateSubmissionThumbnail,
 } from '../services/submission.service.js';
 
 export const create = asyncHandler(async (req, res) => {
@@ -58,6 +59,20 @@ export const submit = asyncHandler(async (req, res) => {
     statusCode: 200,
     success: true,
     message: 'Project submitted successfully',
+    data: { submission },
+  });
+});
+
+export const uploadThumbnailHandler = asyncHandler(async (req, res) => {
+  const submission = await updateSubmissionThumbnail(
+    req.validated.params.id,
+    req.file,
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Project thumbnail updated successfully',
     data: { submission },
   });
 });

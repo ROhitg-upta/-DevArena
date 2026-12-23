@@ -52,9 +52,11 @@ export const globalErrorHandler = (err, _req, res, _next) => {
     statusCode = 400;
     if (err.code === 'LIMIT_FILE_SIZE') {
       message =
-        err.field === 'banner'
-          ? 'Banner image must be 3MB or smaller'
-          : 'Avatar image must be 2MB or smaller';
+        err.field === 'avatar'
+          ? 'Avatar image must be 2MB or smaller'
+          : 'Image must be 3MB or smaller';
+    } else if (err.code === 'LIMIT_FILE_COUNT') {
+      message = 'You can upload at most 5 screenshots at a time';
     } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
       message = 'Unexpected file field in upload request';
     } else {
