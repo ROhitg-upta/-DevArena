@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   Ban,
+  BarChart3,
   CheckCircle2,
   FolderGit2,
   ListChecks,
@@ -284,6 +285,13 @@ export function OrganizerDashboardPage() {
                       <Link to={`/dashboard/hackathons/${hackathon.id}/results`}>
                         <Trophy className="h-3.5 w-3.5" />
                         Results
+                      </Link>
+                    </Button>
+
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/dashboard/hackathons/${hackathon.id}/analytics`}>
+                        <BarChart3 className="h-3.5 w-3.5" />
+                        Analytics
                       </Link>
                     </Button>
 
