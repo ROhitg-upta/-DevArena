@@ -10,6 +10,7 @@ import {
   saveJudgeScore,
   submitJudgeScore,
 } from '../services/judging.service.js';
+import { recordAuditLog } from '../services/audit.service.js';
 
 export const listJudges = asyncHandler(async (req, res) => {
   const result = await listHackathonJudges(
@@ -102,6 +103,14 @@ export const submitScore = asyncHandler(async (req, res) => {
 
 export const reopenScore = asyncHandler(async (req, res) => {
   const score = await reopenJudgeScore(req.validated.params.scoreId, req.user);
+  await recordAuditLog({
+    actor: req.user.id,
+    action: 'score.reopened',
+    entityType: 'score',
+    entityId: req.validated.params.scoreId,
+    metadata: { submissionId: score?.submission, judgeId: score?.judge },
+    ip: req.ip || '',
+  });
   return sendResponse(res, {
     statusCode: 200,
     success: true,

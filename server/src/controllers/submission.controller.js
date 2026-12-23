@@ -12,6 +12,7 @@ import {
   updateSubmission,
   updateSubmissionThumbnail,
 } from '../services/submission.service.js';
+import { recordAuditLog } from '../services/audit.service.js';
 
 export const create = asyncHandler(async (req, res) => {
   const submission = await createDraftSubmission(req.validated.body, req.user);
@@ -129,6 +130,18 @@ export const disqualify = asyncHandler(async (req, res) => {
     req.validated.body.reason,
     req.user
   );
+  await recordAuditLog({
+    actor: req.user.id,
+    action: 'submission.disqualified',
+    entityType: 'submission',
+    entityId: req.validated.params.id,
+    metadata: {
+      reason: req.validated.body.reason,
+      title: submission.title,
+      hackathonId: typeof submission.hackathon === 'object' ? submission.hackathon?.id : submission.hackathon,
+    },
+    ip: req.ip || '',
+  });
   return sendResponse(res, {
     statusCode: 200,
     success: true,

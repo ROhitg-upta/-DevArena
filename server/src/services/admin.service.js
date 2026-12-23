@@ -1,6 +1,7 @@
 import { AuditLog } from '../models/AuditLog.js';
 import { Hackathon } from '../models/Hackathon.js';
 import { JudgeAssignment } from '../models/JudgeAssignment.js';
+import { Registration } from '../models/Registration.js';
 import { Submission } from '../models/Submission.js';
 import { Team } from '../models/Team.js';
 import { User } from '../models/User.js';
@@ -193,4 +194,99 @@ export const updateUserStatus = async (targetUserId, { isActive, reason }, actor
   });
 
   return sanitizeUser(target);
+};
+
+export const listAdminHackathons = async (query = {}) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const filter = {};
+  if (query.status) {
+    filter.status = query.status;
+  }
+  if (query.search) {
+    const safePattern = new RegExp(escapeRegex(query.search), 'i');
+    filter.$or = [{ title: safePattern }, { theme: safePattern }, { slug: safePattern }];
+  }
+
+  const [docs, total] = await Promise.all([
+    Hackathon.find(filter)
+      .populate('organizer', 'name email role')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Hackathon.countDocuments(filter),
+  ]);
+
+  const hackathons = await Promise.all(
+    docs.map(async (doc) => {
+      const [registrationCount, submissionCount] = await Promise.all([
+        Registration.countDocuments({ hackathon: doc._id, status: { $ne: 'cancelled' } }),
+        Submission.countDocuments({ hackathon: doc._id }),
+      ]);
+      const org = doc.organizer;
+      return {
+        id: idOf(doc),
+        title: doc.title,
+        slug: doc.slug,
+        theme: doc.theme,
+        mode: doc.mode,
+        status: doc.status,
+        startDate: doc.startDate,
+        endDate: doc.endDate,
+        resultsPublished: Boolean(doc.resultsPublished),
+        registrationCount,
+        submissionCount,
+        organizer:
+          org && typeof org === 'object' && org.name
+            ? { id: idOf(org), name: org.name, email: org.email ?? '' }
+            : idOf(org),
+        createdAt: doc.createdAt ?? null,
+      };
+    })
+  );
+
+  return {
+    hackathons,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    },
+  };
+};
+
+export const listAuditLogs = async (query = {}) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const filter = {};
+  if (query.action) {
+    filter.action = query.action;
+  }
+  if (query.actor) {
+    filter.actor = query.actor;
+  }
+
+  const [docs, total] = await Promise.all([
+    AuditLog.find(filter)
+      .populate('actor', 'name email role')
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    AuditLog.countDocuments(filter),
+  ]);
+
+  return {
+    logs: docs.map(serializeAuditLog),
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    },
+  };
 };

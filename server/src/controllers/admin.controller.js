@@ -2,7 +2,9 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendResponse } from '../utils/apiResponse.js';
 import {
   getAdminStats,
+  listAdminHackathons,
   listAdminUsers,
+  listAuditLogs,
   updateUserRole,
   updateUserStatus,
 } from '../services/admin.service.js';
@@ -56,5 +58,25 @@ export const changeUserStatus = asyncHandler(async (req, res) => {
       ? 'User account activated successfully'
       : 'User account deactivated and sessions revoked',
     data: { user },
+  });
+});
+
+export const fetchAdminHackathons = asyncHandler(async (req, res) => {
+  const data = await listAdminHackathons(req.validated?.query || {});
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Moderation hackathons retrieved successfully',
+    data,
+  });
+});
+
+export const fetchAuditLogs = asyncHandler(async (req, res) => {
+  const data = await listAuditLogs(req.validated?.query || {});
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Audit logs retrieved successfully',
+    data,
   });
 });

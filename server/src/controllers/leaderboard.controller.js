@@ -5,6 +5,7 @@ import {
   getHackathonLeaderboard,
   publishHackathonResults,
 } from '../services/leaderboard.service.js';
+import { recordAuditLog } from '../services/audit.service.js';
 
 export const getLeaderboard = asyncHandler(async (req, res) => {
   const data = await getHackathonLeaderboard(
@@ -24,6 +25,14 @@ export const publishResults = asyncHandler(async (req, res) => {
     req.validated.params.hackathonId,
     req.user
   );
+  await recordAuditLog({
+    actor: req.user.id,
+    action: 'results.published',
+    entityType: 'hackathon',
+    entityId: req.validated.params.hackathonId,
+    metadata: { resultsPublishedAt: data?.resultsPublishedAt ?? new Date().toISOString() },
+    ip: req.ip || '',
+  });
   return sendResponse(res, {
     statusCode: 200,
     success: true,

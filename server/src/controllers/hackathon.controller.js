@@ -11,6 +11,7 @@ import {
   updateHackathon,
   updateHackathonBanner,
 } from '../services/hackathon.service.js';
+import { recordAuditLog } from '../services/audit.service.js';
 
 export const create = asyncHandler(async (req, res) => {
   const hackathon = await createHackathon(req.validated.body, req.user);
@@ -68,6 +69,14 @@ export const update = asyncHandler(async (req, res) => {
 
 export const publish = asyncHandler(async (req, res) => {
   const hackathon = await publishHackathon(req.validated.params.id, req.user);
+  await recordAuditLog({
+    actor: req.user.id,
+    action: 'hackathon.published',
+    entityType: 'hackathon',
+    entityId: req.validated.params.id,
+    metadata: { title: hackathon.title, slug: hackathon.slug },
+    ip: req.ip || '',
+  });
   return sendResponse(res, {
     statusCode: 200,
     success: true,
@@ -78,6 +87,18 @@ export const publish = asyncHandler(async (req, res) => {
 
 export const cancel = asyncHandler(async (req, res) => {
   const hackathon = await cancelHackathon(req.validated.params.id, req.user);
+  await recordAuditLog({
+    actor: req.user.id,
+    action: 'hackathon.cancelled',
+    entityType: 'hackathon',
+    entityId: req.validated.params.id,
+    metadata: {
+      title: hackathon.title,
+      slug: hackathon.slug,
+      reason: typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '',
+    },
+    ip: req.ip || '',
+  });
   return sendResponse(res, {
     statusCode: 200,
     success: true,
@@ -88,6 +109,16 @@ export const cancel = asyncHandler(async (req, res) => {
 
 export const remove = asyncHandler(async (req, res) => {
   await deleteHackathon(req.validated.params.id, req.user);
+  await recordAuditLog({
+    actor: req.user.id,
+    action: 'hackathon.deleted',
+    entityType: 'hackathon',
+    entityId: req.validated.params.id,
+    metadata: {
+      reason: typeof req.body?.reason === 'string' ? req.body.reason.trim().slice(0, 300) : '',
+    },
+    ip: req.ip || '',
+  });
   return sendResponse(res, {
     statusCode: 200,
     success: true,
