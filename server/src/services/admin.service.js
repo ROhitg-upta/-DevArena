@@ -4,8 +4,13 @@ import { JudgeAssignment } from '../models/JudgeAssignment.js';
 import { Submission } from '../models/Submission.js';
 import { Team } from '../models/Team.js';
 import { User } from '../models/User.js';
+import { ApiError } from '../utils/apiError.js';
+import { sanitizeUser } from './auth.service.js';
+import { recordAuditLog } from './audit.service.js';
+import { revokeAllUserSessions } from './token.service.js';
 
 const idOf = (value) => String(value?._id ?? value ?? '');
+const escapeRegex = (value = '') => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export const serializeAuditLog = (doc) => {
   if (!doc) return null;
@@ -70,4 +75,122 @@ export const getAdminStats = async () => {
     },
     recentActivity: recentLogs.map(serializeAuditLog),
   };
+};
+
+export const listAdminUsers = async (query = {}) => {
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(50, Math.max(1, Number(query.limit) || 20));
+  const skip = (page - 1) * limit;
+
+  const filter = {};
+  if (query.role) {
+    filter.role = query.role;
+  }
+  if (query.isActive === 'true') {
+    filter.isActive = true;
+  } else if (query.isActive === 'false') {
+    filter.isActive = false;
+  }
+  if (query.search) {
+    const safePattern = new RegExp(escapeRegex(query.search), 'i');
+    filter.$or = [{ name: safePattern }, { email: safePattern }];
+  }
+
+  const [users, total] = await Promise.all([
+    User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    User.countDocuments(filter),
+  ]);
+
+  return {
+    users: users.map(sanitizeUser),
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    },
+  };
+};
+
+export const updateUserRole = async (targetUserId, { role, reason }, actor, ip = '') => {
+  const target = await User.findById(targetUserId);
+  if (!target) {
+    throw ApiError.notFound('User not found');
+  }
+
+  if (target.role === role) {
+    throw ApiError.badRequest(`User already has the ${role} role`);
+  }
+
+  if (target.role === 'admin' && role !== 'admin') {
+    const activeAdmins = await User.countDocuments({ role: 'admin', isActive: true });
+    if (target.isActive && activeAdmins <= 1) {
+      throw ApiError.badRequest('Cannot demote the last active administrator');
+    }
+  }
+
+  const fromRole = target.role;
+  target.role = role;
+  await target.save({ validateModifiedOnly: true });
+
+  await recordAuditLog({
+    actor: actor.id,
+    action: 'user.role_changed',
+    entityType: 'user',
+    entityId: idOf(target),
+    metadata: {
+      fromRole,
+      toRole: role,
+      reason,
+      targetEmail: target.email,
+      targetName: target.name,
+    },
+    ip,
+  });
+
+  return sanitizeUser(target);
+};
+
+export const updateUserStatus = async (targetUserId, { isActive, reason }, actor, ip = '') => {
+  const target = await User.findById(targetUserId);
+  if (!target) {
+    throw ApiError.notFound('User not found');
+  }
+
+  if (idOf(target) === idOf(actor.id) && !isActive) {
+    throw ApiError.badRequest('You cannot deactivate your own account');
+  }
+
+  if (target.isActive === isActive) {
+    throw ApiError.badRequest(`User is already ${isActive ? 'active' : 'inactive'}`);
+  }
+
+  if (!isActive && target.role === 'admin') {
+    const activeAdmins = await User.countDocuments({ role: 'admin', isActive: true });
+    if (activeAdmins <= 1) {
+      throw ApiError.badRequest('Cannot deactivate the last active administrator');
+    }
+  }
+
+  target.isActive = isActive;
+  await target.save({ validateModifiedOnly: true });
+
+  if (!isActive) {
+    await revokeAllUserSessions(target._id);
+  }
+
+  await recordAuditLog({
+    actor: actor.id,
+    action: isActive ? 'user.activated' : 'user.deactivated',
+    entityType: 'user',
+    entityId: idOf(target),
+    metadata: {
+      reason,
+      targetEmail: target.email,
+      targetName: target.name,
+    },
+    ip,
+  });
+
+  return sanitizeUser(target);
 };
