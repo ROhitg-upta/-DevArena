@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConnectionStatus } from '@/components/layout/ConnectionStatus';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import {
   DropdownMenu,
@@ -121,6 +122,7 @@ export function Navbar() {
 
           {!isInitializing && isAuthenticated && user ? (
             <>
+              <ConnectionStatus compact />
               <NotificationBell />
               <DropdownMenu>
               <DropdownMenuTrigger asChild>

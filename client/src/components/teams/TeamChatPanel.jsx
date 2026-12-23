@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/hackathons/ConfirmDialog';
+import { ConnectionStatus } from '@/components/layout/ConnectionStatus';
 
 const PAGE_LIMIT = 30;
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
@@ -642,6 +643,7 @@ export function TeamChatPanel({ team, onPresenceChange, onRemoved }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ConnectionStatus />
           {!removedReason && (
             <Badge variant="secondary" className="gap-1.5 text-xs tabular-nums">
               <span
@@ -672,7 +674,7 @@ export function TeamChatPanel({ team, onPresenceChange, onRemoved }) {
               role="log"
               aria-live="polite"
               aria-label="Team chat messages"
-              className="h-[min(56dvh,420px)] overflow-y-auto px-3 py-3 sm:px-4"
+              className="h-[min(56dvh,420px)] overflow-y-auto overscroll-contain px-3 py-3 sm:px-4"
             >
               {loading ? (
                 <div className="space-y-3 py-2" aria-label="Loading chat messages">
@@ -755,7 +757,7 @@ export function TeamChatPanel({ team, onPresenceChange, onRemoved }) {
 
                             <div
                               className={cn(
-                                'group flex gap-2.5',
+                                'animate-message-in group flex gap-2.5',
                                 isMine ? 'flex-row-reverse' : 'flex-row',
                                 isGrouped ? 'mt-0.5' : 'mt-3'
                               )}
@@ -949,7 +951,7 @@ export function TeamChatPanel({ team, onPresenceChange, onRemoved }) {
             </div>
 
             {!isNearBottom && (
-              <div className="pointer-events-none absolute right-4 bottom-[86px] flex justify-end">
+              <div className="pointer-events-none absolute right-4 bottom-[96px] flex justify-end">
                 <Button
                   type="button"
                   size="sm"
@@ -969,7 +971,7 @@ export function TeamChatPanel({ team, onPresenceChange, onRemoved }) {
 
             <form
               onSubmit={handleSend}
-              className="border-t border-border bg-card p-3 sm:px-4"
+              className="sticky bottom-0 z-10 border-t border-border bg-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
             >
               <div className="flex items-end gap-2">
                 <textarea
@@ -985,7 +987,7 @@ export function TeamChatPanel({ team, onPresenceChange, onRemoved }) {
                   rows={1}
                   maxLength={1000}
                   aria-label="Message input"
-                  className="max-h-28 min-h-10 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="max-h-28 min-h-10 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-base placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm"
                 />
                 <Button
                   type="submit"
