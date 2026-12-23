@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -23,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/hackathons/EmptyState';
 import { StatusBadge } from '@/components/hackathons/StatusBadge';
 import { RegistrationPanel } from '@/components/teams/RegistrationPanel';
+import { AnnouncementsFeed } from '@/components/announcements/AnnouncementsFeed';
 
 const formatDateTime = (value) => {
   if (!value) return 'TBD';
@@ -45,6 +46,7 @@ const getInitials = (name = '') =>
 
 export function HackathonDetailPage() {
   const { slug } = useParams();
+  const location = useLocation();
   const { user } = useAuth();
   const [state, setState] = useState({ loading: true, hackathon: null, error: '' });
 
@@ -65,6 +67,13 @@ export function HackathonDetailPage() {
   useEffect(() => {
     loadHackathon();
   }, [loadHackathon]);
+
+  useEffect(() => {
+    if (!state.loading && state.hackathon && location.hash === '#announcements') {
+      const target = document.getElementById('announcements');
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [state.loading, state.hackathon, location.hash]);
 
   if (state.loading) {
     return (
@@ -226,6 +235,8 @@ export function HackathonDetailPage() {
               )}
             </CardContent>
           </Card>
+
+          <AnnouncementsFeed hackathon={hackathon} canManage={Boolean(canManage)} />
         </div>
 
         <div className="space-y-6">
