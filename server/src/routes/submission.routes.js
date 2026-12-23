@@ -1,9 +1,12 @@
 import { Router } from 'express';
 import { optionalAuth, requireAuth } from '../middlewares/auth.middleware.js';
+import { requireRole } from '../middlewares/role.middleware.js';
 import { uploadScreenshots, uploadThumbnail } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createSubmissionSchema,
+  disqualifySubmissionSchema,
+  listHackathonSubmissionsSchema,
   removeScreenshotParamSchema,
   submissionIdParamSchema,
   updateSubmissionSchema,
@@ -11,8 +14,10 @@ import {
 import {
   create,
   deleteScreenshotHandler,
+  disqualify,
   getById,
   getMine,
+  listForHackathon,
   submit,
   update,
   uploadScreenshotsHandler,
@@ -45,6 +50,22 @@ router.delete(
   requireAuth,
   validate(removeScreenshotParamSchema),
   deleteScreenshotHandler
+);
+router.patch(
+  '/:id/disqualify',
+  requireAuth,
+  requireRole('admin'),
+  validate(disqualifySubmissionSchema),
+  disqualify
+);
+
+export const hackathonSubmissionsRouter = Router();
+hackathonSubmissionsRouter.get(
+  '/:hackathonId/submissions',
+  requireAuth,
+  requireRole('organizer'),
+  validate(listHackathonSubmissionsSchema),
+  listForHackathon
 );
 
 export default router;

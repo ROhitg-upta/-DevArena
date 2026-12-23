@@ -3,8 +3,10 @@ import { sendResponse } from '../utils/apiResponse.js';
 import {
   addSubmissionScreenshots,
   createDraftSubmission,
+  disqualifySubmission,
   getMySubmissions,
   getSubmissionById,
+  listHackathonSubmissions,
   removeSubmissionScreenshot,
   submitProject,
   updateSubmission,
@@ -103,6 +105,34 @@ export const deleteScreenshotHandler = asyncHandler(async (req, res) => {
     statusCode: 200,
     success: true,
     message: 'Screenshot removed successfully',
+    data: { submission },
+  });
+});
+
+export const listForHackathon = asyncHandler(async (req, res) => {
+  const result = await listHackathonSubmissions(
+    req.validated.params.hackathonId,
+    req.validated?.query || {},
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Hackathon submissions retrieved successfully',
+    data: result,
+  });
+});
+
+export const disqualify = asyncHandler(async (req, res) => {
+  const submission = await disqualifySubmission(
+    req.validated.params.id,
+    req.validated.body.reason,
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Submission disqualified',
     data: { submission },
   });
 });

@@ -610,3 +610,94 @@ export const removeSubmissionScreenshot = async (submissionId, publicId, user) =
     hackathonDoc: hackathon,
   });
 };
+
+const escapeRegex = (value = '') =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export const listHackathonSubmissions = async (hackathonId, query = {}, user) => {
+  const hackathon = await Hackathon.findById(hackathonId);
+  if (!hackathon) {
+    throw ApiError.notFound('Hackathon not found');
+  }
+
+  const isAdmin = user.role === 'admin';
+  const isOwner = idOf(hackathon.organizer) === idOf(user.id);
+  if (!isAdmin && !isOwner) {
+    throw ApiError.forbidden('You do not have permission to view submissions for this hackathon');
+  }
+
+  const page = Math.max(1, Number(query.page) || 1);
+  const limit = Math.min(24, Math.max(1, Number(query.limit) || 12));
+  const skip = (page - 1) * limit;
+
+  const filter = { hackathon: hackathonId };
+  if (query.status) {
+    filter.status = query.status;
+  }
+  if (query.search) {
+    const safePattern = new RegExp(escapeRegex(query.search), 'i');
+    filter.$or = [
+      { title: safePattern },
+      { tagline: safePattern },
+      { techStack: safePattern },
+    ];
+  }
+
+  const [docs, total] = await Promise.all([
+    Submission.find(filter)
+      .populate([
+        { path: 'hackathon', select: HACKATHON_FIELDS },
+        {
+          path: 'team',
+          select: 'name leader status members',
+          populate: { path: 'members.user', select: MEMBER_PUBLIC_FIELDS },
+        },
+        { path: 'submittedBy', select: MEMBER_PUBLIC_FIELDS },
+      ])
+      .sort({ submittedAt: -1, updatedAt: -1 })
+      .skip(skip)
+      .limit(limit),
+    Submission.countDocuments(filter),
+  ]);
+
+  return {
+    hackathon: {
+      id: idOf(hackathon),
+      title: hackathon.title,
+      slug: hackathon.slug,
+      status: hackathon.status,
+      endDate: hackathon.endDate,
+    },
+    submissions: docs.map((doc) => serializeSubmission(doc, { includePrivate: true })),
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+    },
+  };
+};
+
+export const disqualifySubmission = async (submissionId, reason, user) => {
+  if (user.role !== 'admin') {
+    throw ApiError.forbidden('Only administrators can disqualify submissions');
+  }
+
+  const submission = await Submission.findById(submissionId);
+  if (!submission) {
+    throw ApiError.notFound('Submission not found');
+  }
+
+  if (submission.status === 'disqualified') {
+    throw ApiError.badRequest('Submission is already disqualified');
+  }
+
+  submission.status = 'disqualified';
+  submission.disqualificationReason = reason;
+  submission.disqualifiedAt = new Date();
+  submission.disqualifiedBy = user.id;
+  await submission.save();
+  await populateSubmission(submission);
+
+  return serializeSubmission(submission, { includePrivate: true });
+};
