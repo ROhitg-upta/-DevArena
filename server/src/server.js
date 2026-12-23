@@ -5,8 +5,11 @@ import { connectDB, disconnectDB } from './config/db.js';
 import { configureCloudinary } from './config/cloudinary.js';
 import { initSocket } from './config/socket.js';
 import { registerSocketHandlers } from './sockets/index.js';
+import { logger } from './utils/logger.js';
 
 let server;
+let io;
+let shuttingDown = false;
 
 const startServer = async () => {
   try {
@@ -14,46 +17,71 @@ const startServer = async () => {
     await connectDB();
 
     server = http.createServer(app);
-    const io = initSocket(server);
+    io = initSocket(server);
     registerSocketHandlers(io);
 
     server.listen(env.PORT, () => {
-      console.log(`[Server] DevArena API running in ${env.NODE_ENV} mode on port ${env.PORT}`);
+      logger.info('server_started', {
+        mode: env.NODE_ENV,
+        port: env.PORT,
+      });
     });
   } catch (error) {
-    console.error('[Server] Failed to start:', error.message);
+    logger.error('server_start_failed', { message: error.message });
     process.exit(1);
   }
 };
 
-const shutdown = (signal) => {
-  console.log(`\n[Server] Received ${signal}. Shutting down gracefully...`);
-  if (!server) {
-    process.exit(0);
-  }
-
-  server.close(async () => {
-    try {
-      await disconnectDB();
-      console.log('[Server] Shutdown complete.');
-      process.exit(0);
-    } catch (error) {
-      console.error('[Server] Error during shutdown:', error.message);
-      process.exit(1);
-    }
+const closeSocketServer = () =>
+  new Promise((resolve) => {
+    if (!io) return resolve();
+    io.close(() => resolve());
   });
+
+const closeHttpServer = () =>
+  new Promise((resolve) => {
+    if (!server) return resolve();
+    server.close(() => resolve());
+  });
+
+const shutdown = async (signal) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  logger.info('server_shutdown_started', { signal });
+
+  const forceExitTimer = setTimeout(() => {
+    logger.error('server_shutdown_timeout', { signal });
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref?.();
+
+  try {
+    await closeSocketServer();
+    await closeHttpServer();
+    await disconnectDB();
+    clearTimeout(forceExitTimer);
+    logger.info('server_shutdown_complete', { signal });
+    process.exit(0);
+  } catch (error) {
+    clearTimeout(forceExitTimer);
+    logger.error('server_shutdown_error', { signal, message: error.message });
+    process.exit(1);
+  }
 };
 
 process.on('SIGINT', () => shutdown('SIGINT'));
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 
 process.on('unhandledRejection', (reason) => {
-  console.error('[Process] Unhandled Rejection:', reason);
+  logger.error('unhandled_rejection', {
+    message: reason instanceof Error ? reason.message : String(reason),
+  });
   shutdown('unhandledRejection');
 });
 
 process.on('uncaughtException', (error) => {
-  console.error('[Process] Uncaught Exception:', error);
+  logger.error('uncaught_exception', { message: error.message });
   process.exit(1);
 });
 

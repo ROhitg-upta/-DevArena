@@ -57,6 +57,6 @@ export const env = Object.freeze(parsed.data);
 
 export const allowedOrigins = Object.freeze(
   env.CLIENT_URL.split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean)
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter((origin) => Boolean(origin) && (env.NODE_ENV !== 'production' || origin !== '*'))
 );

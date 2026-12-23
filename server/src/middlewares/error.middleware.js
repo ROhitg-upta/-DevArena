@@ -3,12 +3,13 @@ import { ZodError } from 'zod';
 import { env } from '../config/env.js';
 import { ApiError } from '../utils/apiError.js';
 import { sendResponse } from '../utils/apiResponse.js';
+import { logger } from '../utils/logger.js';
 
 export const notFoundHandler = (req, _res, next) => {
   next(ApiError.notFound(`Route not found: ${req.method} ${req.originalUrl}`));
 };
 
-export const globalErrorHandler = (err, _req, res, _next) => {
+export const globalErrorHandler = (err, req, res, _next) => {
   let statusCode = 500;
   let message = 'Internal server error';
   let data = null;
@@ -68,11 +69,18 @@ export const globalErrorHandler = (err, _req, res, _next) => {
   }
 
   if (statusCode >= 500 && env.NODE_ENV !== 'test') {
-    console.error('[ERROR]', err);
+    logger.error('unhandled_error', {
+      requestId: req?.requestId || '',
+      method: req?.method || '',
+      path: req?.originalUrl || '',
+      statusCode,
+      message: err?.message || 'Internal server error',
+      ...(env.NODE_ENV !== 'production' && err?.stack ? { stack: err.stack } : {}),
+    });
   }
 
   if (statusCode >= 500 && env.NODE_ENV === 'development' && !data) {
-    data = { stack: err?.stack };
+    data = { stack: err?.stack, requestId: req?.requestId || '' };
   }
 
   return sendResponse(res, {

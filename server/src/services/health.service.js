@@ -3,13 +3,17 @@ import { getDBStatus } from '../config/db.js';
 import { isCloudinaryConfigured } from '../config/cloudinary.js';
 
 export const getHealthStatus = async ({ verbose = false } = {}) => {
+  const database = getDBStatus();
+  const isDbHealthy = database === 'connected';
+  const healthy = env.MONGODB_URI ? isDbHealthy : env.NODE_ENV !== 'production';
+
   const payload = {
     service: 'DevArena API',
-    status: 'ok',
+    status: healthy ? 'ok' : 'degraded',
     environment: env.NODE_ENV,
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
-    database: getDBStatus(),
+    database,
     cloudinaryConfigured: isCloudinaryConfigured(),
   };
 
@@ -22,5 +26,5 @@ export const getHealthStatus = async ({ verbose = false } = {}) => {
     };
   }
 
-  return payload;
+  return { healthy, payload };
 };

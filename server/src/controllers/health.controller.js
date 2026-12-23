@@ -4,12 +4,12 @@ import { getHealthStatus } from '../services/health.service.js';
 
 export const checkHealth = asyncHandler(async (req, res) => {
   const verbose = req.validated?.query?.verbose === 'true';
-  const health = await getHealthStatus({ verbose });
+  const { healthy, payload } = await getHealthStatus({ verbose });
 
   return sendResponse(res, {
-    statusCode: 200,
-    success: true,
-    message: 'DevArena API is healthy',
-    data: health,
+    statusCode: healthy ? 200 : 503,
+    success: healthy,
+    message: healthy ? 'DevArena API is healthy' : 'DevArena API database connection is unhealthy',
+    data: payload,
   });
 });

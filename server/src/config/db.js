@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
+import { logger } from '../utils/logger.js';
 
 const CONNECTION_STATES = {
   0: 'disconnected',
@@ -14,21 +15,21 @@ export const getDBStatus = () => CONNECTION_STATES[mongoose.connection.readyStat
 
 export const connectDB = async () => {
   if (!env.MONGODB_URI) {
-    console.warn(
-      '[DB] MONGODB_URI is not set. Starting server without database connection (set it in server/.env).'
-    );
+    logger.warn('db_uri_missing', {
+      message: 'MONGODB_URI is not set. Starting server without database connection.',
+    });
     return null;
   }
 
   if (!listenersRegistered) {
     mongoose.connection.on('connected', () => {
-      console.log(`[DB] Connected to MongoDB (${mongoose.connection.name})`);
+      logger.info('db_connected', { name: mongoose.connection.name });
     });
     mongoose.connection.on('error', (err) => {
-      console.error('[DB] MongoDB connection error:', err.message);
+      logger.error('db_error', { message: err.message });
     });
     mongoose.connection.on('disconnected', () => {
-      console.warn('[DB] MongoDB disconnected');
+      logger.warn('db_disconnected');
     });
     listenersRegistered = true;
   }
