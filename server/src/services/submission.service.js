@@ -8,6 +8,7 @@ import {
   destroyImageSafely,
   uploadImageBuffer,
 } from '../utils/cloudinaryUpload.js';
+import { createNotificationsBulk } from './notification.service.js';
 import {
   isValidDemoVideoUrl,
   isValidGithubRepoUrl,
@@ -488,6 +489,15 @@ export const submitProject = async (submissionId, user) => {
   await submission.save();
   await populateSubmission(submission);
 
+  const teamMemberIds = (team.members || []).map((m) => idOf(m.user));
+  const organizerId = hackathon?.organizer ? idOf(hackathon.organizer) : '';
+  await createNotificationsBulk([...teamMemberIds, organizerId].filter(Boolean), {
+    type: 'submission_status',
+    title: `Project submitted: ${submission.title}`,
+    body: `Team ${team.name} submitted their final project for ${hackathon.title}.`,
+    link: `/projects/${idOf(submission)}`,
+  });
+
   return serializeSubmission(submission, {
     includePrivate: true,
     teamDoc: team,
@@ -698,6 +708,17 @@ export const disqualifySubmission = async (submissionId, reason, user) => {
   submission.disqualifiedBy = user.id;
   await submission.save();
   await populateSubmission(submission);
+
+  const disqMemberIds =
+    submission.team && Array.isArray(submission.team.members)
+      ? submission.team.members.map((m) => idOf(m.user))
+      : [];
+  await createNotificationsBulk(disqMemberIds, {
+    type: 'disqualified',
+    title: `Submission disqualified: ${submission.title}`,
+    body: `Reason: ${reason}`.slice(0, 200),
+    link: `/submissions/${idOf(submission)}/edit`,
+  });
 
   return serializeSubmission(submission, { includePrivate: true });
 };

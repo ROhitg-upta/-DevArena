@@ -3,6 +3,11 @@ import { Hackathon } from '../models/Hackathon.js';
 import { Registration } from '../models/Registration.js';
 import { Team } from '../models/Team.js';
 import { ApiError } from '../utils/apiError.js';
+import { kickUserFromTeamRoom } from '../sockets/index.js';
+import {
+  createNotification,
+  createNotificationsBulk,
+} from './notification.service.js';
 
 const INVITE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const INVITE_LENGTH = 6;
@@ -263,6 +268,16 @@ export const joinTeamByInviteCode = async (inviteCode, user) => {
     { $set: { team: updated._id } }
   );
 
+  const existingMemberIds = updated.members
+    .map((m) => String(m.user?._id ?? m.user))
+    .filter((id) => id !== String(user.id));
+  await createNotificationsBulk(existingMemberIds, {
+    type: 'member_joined',
+    title: `${user.name} joined ${updated.name}`,
+    body: 'Your team roster has been updated.',
+    link: '/teams',
+  });
+
   await populateTeam(updated);
   return serializeTeam(updated, { includeInviteCode: true });
 };
@@ -360,6 +375,16 @@ export const leaveTeam = async (teamId, user) => {
     { $set: { team: null } }
   );
 
+  await kickUserFromTeamRoom(team._id, user.id, 'left_team');
+
+  const remainingIds = updated.members.map((m) => String(m.user?._id ?? m.user));
+  await createNotificationsBulk(remainingIds, {
+    type: 'member_left',
+    title: `${user.name} left ${team.name}`,
+    body: 'A member has left your team.',
+    link: '/teams',
+  });
+
   await populateTeam(updated);
   return { disbanded: false, team: serializeTeam(updated, { includeInviteCode: false }) };
 };
@@ -411,6 +436,13 @@ export const transferLeadership = async (teamId, newLeaderId, user) => {
 
   team.leader = newLeaderId;
   await team.save();
+  await createNotification({
+    userId: newLeaderId,
+    type: 'system',
+    title: `You are now the leader of ${team.name}`,
+    body: 'You can now manage roster members, invite codes, and project submissions.',
+    link: '/teams',
+  });
   await populateTeam(team);
   return serializeTeam(team, { includeInviteCode: true });
 };
@@ -458,6 +490,16 @@ export const removeTeamMember = async (teamId, targetUserId, user) => {
     { hackathon: team.hackathon, user: targetUserId },
     { $set: { team: null } }
   );
+
+  await kickUserFromTeamRoom(team._id, targetUserId, 'removed_from_team');
+
+  await createNotification({
+    userId: targetUserId,
+    type: 'member_left',
+    title: `Removed from ${team.name}`,
+    body: 'The team leader removed you from the team roster. You remain registered for the hackathon.',
+    link: '/teams',
+  });
 
   await populateTeam(updated);
   return serializeTeam(updated, { includeInviteCode: true });

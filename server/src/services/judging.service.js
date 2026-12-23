@@ -11,6 +11,7 @@ import {
   ensureRubricForHackathon,
   serializeRubric,
 } from './rubric.service.js';
+import { createNotification } from './notification.service.js';
 
 const idOf = (value) => String(value?._id ?? value ?? '');
 
@@ -172,6 +173,14 @@ export const assignJudgeToHackathon = async (hackathonId, payload, user) => {
     { _id: hackathon._id },
     { $addToSet: { judges: judgeUser._id } }
   );
+
+  await createNotification({
+    userId: idOf(judgeUser._id),
+    type: 'system',
+    title: `Assigned to judge ${hackathon.title}`,
+    body: 'Open your Judge Dashboard to review assigned submissions.',
+    link: '/judge',
+  });
 
   await assignment.populate('judge');
   return {

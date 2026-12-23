@@ -1,9 +1,12 @@
 import { Hackathon } from '../models/Hackathon.js';
+import { JudgeAssignment } from '../models/JudgeAssignment.js';
+import { Registration } from '../models/Registration.js';
 import { Rubric } from '../models/Rubric.js';
 import { Score } from '../models/Score.js';
 import { Submission } from '../models/Submission.js';
 import { Team } from '../models/Team.js';
 import { ApiError } from '../utils/apiError.js';
+import { createNotificationsBulk } from './notification.service.js';
 import { assertHackathonOrganizerOrAdmin } from './rubric.service.js';
 
 const idOf = (value) => String(value?._id ?? value ?? '');
@@ -176,6 +179,21 @@ export const publishHackathonResults = async (hackathonId, user) => {
     hackathon.resultsPublished = true;
     hackathon.resultsPublishedAt = new Date();
     await hackathon.save();
+
+    const [registrations, judgeAssignments] = await Promise.all([
+      Registration.find({ hackathon: hackathonId, status: { $ne: 'cancelled' } }),
+      JudgeAssignment.find({ hackathon: hackathonId, status: { $ne: 'declined' } }),
+    ]);
+    const recipients = [
+      ...registrations.map((r) => idOf(r.user)),
+      ...judgeAssignments.map((j) => idOf(j.judge)),
+    ];
+    await createNotificationsBulk(recipients, {
+      type: 'results_published',
+      title: `Results published: ${hackathon.title}`,
+      body: 'Official rankings are now live on the leaderboard!',
+      link: `/hackathons/${idOf(hackathon)}/leaderboard`,
+    });
   }
 
   const { leaderboard, summary } = await computeLeaderboardEntries(hackathonId);
