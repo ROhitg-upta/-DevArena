@@ -10,6 +10,9 @@ import rubricRoutes from './rubric.routes.js';
 import judgingRoutes, { hackathonJudgesRouter } from './judging.routes.js';
 import leaderboardRoutes from './leaderboard.routes.js';
 import notificationRoutes from './notification.routes.js';
+import announcementRoutes, {
+  hackathonAnnouncementsRouter,
+} from './announcement.routes.js';
 
 const router = Router();
 
@@ -23,9 +26,11 @@ router.use('/hackathons', hackathonSubmissionsRouter);
 router.use('/hackathons', rubricRoutes);
 router.use('/hackathons', hackathonJudgesRouter);
 router.use('/hackathons', leaderboardRoutes);
+router.use('/hackathons', hackathonAnnouncementsRouter);
 router.use('/teams', teamRoutes);
 router.use('/submissions', submissionRoutes);
 router.use('/judge', judgingRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/announcements', announcementRoutes);
 
 export default router;
