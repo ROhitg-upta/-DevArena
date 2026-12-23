@@ -24,6 +24,7 @@ import { ScoringWorkspacePage } from '@/pages/ScoringWorkspacePage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { OrganizerResultsPage } from '@/pages/OrganizerResultsPage';
 import { NotificationsPage } from '@/pages/NotificationsPage';
+import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -131,6 +132,14 @@ export function App() {
                 element={
                   <RoleGuard allowedRoles={['organizer']}>
                     <EditHackathonPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="admin"
+                element={
+                  <RoleGuard allowedRoles={['admin']}>
+                    <AdminDashboardPage />
                   </RoleGuard>
                 }
               />
