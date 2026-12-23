@@ -43,6 +43,7 @@ import { JoinTeamDialog } from '@/components/teams/JoinTeamDialog';
 import { TeamCapacityBar } from '@/components/teams/TeamCapacityBar';
 import { TransferLeaderDialog } from '@/components/teams/TransferLeaderDialog';
 import { TeamSubmissionCard } from '@/components/submissions/TeamSubmissionCard';
+import { TeamChatPanel } from '@/components/teams/TeamChatPanel';
 
 const TEAM_STATUS_VARIANT = {
   forming: 'outline',
@@ -78,6 +79,19 @@ export function MyTeamPage() {
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferPreselect, setTransferPreselect] = useState('');
   const [memberToRemove, setMemberToRemove] = useState(null);
+  const [onlineUserIds, setOnlineUserIds] = useState([]);
+
+  const handlePresenceChange = useCallback((ids = []) => {
+    setOnlineUserIds(ids);
+  }, []);
+
+  const handleRemovedFromTeam = useCallback(
+    (removedTeamId) => {
+      setTeams((prev) => prev.filter((item) => item.id !== removedTeamId));
+      setSelectedTeamId((prev) => (prev === removedTeamId ? '' : prev));
+    },
+    []
+  );
 
   const loadTeams = useCallback(async () => {
     setLoading(true);
@@ -105,6 +119,11 @@ export function MyTeamPage() {
   }, [loadTeams]);
 
   const activeTeam = teams.find((t) => t.id === selectedTeamId) || teams[0] || null;
+  const activeTeamId = activeTeam?.id || '';
+
+  useEffect(() => {
+    setOnlineUserIds([]);
+  }, [activeTeamId]);
   const isLeader =
     activeTeam && user && String(activeTeam.leaderId) === String(user.id);
   const isAdmin = user?.role === 'admin';
@@ -503,12 +522,20 @@ export function MyTeamPage() {
                   <Card key={memberId} className="transition-colors hover:border-border/80">
                     <CardHeader className="flex flex-row items-center justify-between gap-3 p-4">
                       <div className="flex min-w-0 items-center gap-3">
-                        <Avatar
-                          src={profile?.avatar?.url}
-                          alt={profile?.name}
-                          fallback={getInitials(profile?.name)}
-                          className="h-10 w-10"
-                        />
+                        <div className="relative h-10 w-10 shrink-0">
+                          <Avatar
+                            src={profile?.avatar?.url}
+                            alt={profile?.name}
+                            fallback={getInitials(profile?.name)}
+                            className="h-10 w-10"
+                          />
+                          {onlineUserIds.includes(String(memberId)) && (
+                            <span
+                              className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-card"
+                              title="Online in team chat"
+                            />
+                          )}
+                        </div>
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <p className="truncate text-sm font-semibold text-foreground">
@@ -566,6 +593,15 @@ export function MyTeamPage() {
               })}
             </div>
           </section>
+
+          {!activeTeam.optimistic && (
+            <TeamChatPanel
+              key={activeTeam.id}
+              team={activeTeam}
+              onPresenceChange={handlePresenceChange}
+              onRemoved={handleRemovedFromTeam}
+            />
+          )}
         </div>
       )}
 
