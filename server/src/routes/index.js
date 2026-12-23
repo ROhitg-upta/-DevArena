@@ -13,6 +13,7 @@ import notificationRoutes from './notification.routes.js';
 import announcementRoutes, {
   hackathonAnnouncementsRouter,
 } from './announcement.routes.js';
+import messageRoutes, { teamMessagesRouter } from './chat.routes.js';
 
 const router = Router();
 
@@ -28,9 +29,11 @@ router.use('/hackathons', hackathonJudgesRouter);
 router.use('/hackathons', leaderboardRoutes);
 router.use('/hackathons', hackathonAnnouncementsRouter);
 router.use('/teams', teamRoutes);
+router.use('/teams', teamMessagesRouter);
 router.use('/submissions', submissionRoutes);
 router.use('/judge', judgingRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/announcements', announcementRoutes);
+router.use('/messages', messageRoutes);
 
 export default router;
