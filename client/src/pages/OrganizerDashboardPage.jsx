@@ -4,6 +4,7 @@ import {
   AlertCircle,
   Ban,
   CheckCircle2,
+  FolderGit2,
   Pencil,
   Plus,
   RefreshCw,
@@ -253,6 +254,13 @@ export function OrganizerDashboardPage() {
                       <Link to={`/dashboard/hackathons/${hackathon.id}/teams`}>
                         <Users className="h-3.5 w-3.5" />
                         Teams
+                      </Link>
+                    </Button>
+
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/dashboard/hackathons/${hackathon.id}/submissions`}>
+                        <FolderGit2 className="h-3.5 w-3.5" />
+                        Projects
                       </Link>
                     </Button>
 

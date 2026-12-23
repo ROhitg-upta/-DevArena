@@ -21,6 +21,7 @@ import {
   removeTeamMemberApi,
   transferLeaderApi,
 } from '@/api/team.api';
+import { getMySubmissionsApi } from '@/api/submission.api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/context/ToastContext';
 import { cn } from '@/lib/utils';
@@ -41,6 +42,7 @@ import { InviteCodeCard } from '@/components/teams/InviteCodeCard';
 import { JoinTeamDialog } from '@/components/teams/JoinTeamDialog';
 import { TeamCapacityBar } from '@/components/teams/TeamCapacityBar';
 import { TransferLeaderDialog } from '@/components/teams/TransferLeaderDialog';
+import { TeamSubmissionCard } from '@/components/submissions/TeamSubmissionCard';
 
 const TEAM_STATUS_VARIANT = {
   forming: 'outline',
@@ -63,6 +65,7 @@ export function MyTeamPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [teams, setTeams] = useState([]);
+  const [submissions, setSubmissions] = useState([]);
   const [selectedTeamId, setSelectedTeamId] = useState('');
 
   const [joinOpen, setJoinOpen] = useState(false);
@@ -80,9 +83,13 @@ export function MyTeamPage() {
     setLoading(true);
     setError('');
     try {
-      const response = await getMyTeamsApi();
-      const list = response.data?.teams || [];
+      const [teamsRes, subsRes] = await Promise.all([
+        getMyTeamsApi(),
+        getMySubmissionsApi().catch(() => ({ data: { submissions: [] } })),
+      ]);
+      const list = teamsRes.data?.teams || [];
       setTeams(list);
+      setSubmissions(subsRes.data?.submissions || []);
       setSelectedTeamId((prev) =>
         list.some((item) => item.id === prev) ? prev : list[0]?.id || ''
       );
@@ -464,6 +471,17 @@ export function MyTeamPage() {
               </CardContent>
             )}
           </Card>
+
+          <TeamSubmissionCard
+            team={activeTeam}
+            isLeader={Boolean(isLeader)}
+            submission={
+              submissions.find(
+                (item) =>
+                  (typeof item.team === 'object' ? item.team.id : item.team) === activeTeam.id
+              ) || null
+            }
+          />
 
           <section className="space-y-3" aria-labelledby="roster-heading">
             <div className="flex items-center justify-between">

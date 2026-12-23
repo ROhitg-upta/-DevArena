@@ -13,6 +13,9 @@ import { CreateHackathonPage } from '@/pages/CreateHackathonPage';
 import { EditHackathonPage } from '@/pages/EditHackathonPage';
 import { MyTeamPage } from '@/pages/MyTeamPage';
 import { OrganizerTeamsPage } from '@/pages/OrganizerTeamsPage';
+import { OrganizerSubmissionsPage } from '@/pages/OrganizerSubmissionsPage';
+import { SubmissionWorkspacePage } from '@/pages/SubmissionWorkspacePage';
+import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -28,6 +31,7 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="hackathons" element={<HackathonsPage />} />
             <Route path="hackathons/:slug" element={<HackathonDetailPage />} />
+            <Route path="projects/:id" element={<ProjectDetailPage />} />
 
             <Route element={<GuestRoute />}>
               <Route path="login" element={<LoginPage />} />
@@ -37,6 +41,8 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
               <Route path="teams" element={<MyTeamPage />} />
+              <Route path="submissions/new" element={<SubmissionWorkspacePage />} />
+              <Route path="submissions/:id/edit" element={<SubmissionWorkspacePage />} />
               <Route
                 path="dashboard/hackathons"
                 element={
@@ -50,6 +56,14 @@ export function App() {
                 element={
                   <RoleGuard allowedRoles={['organizer']}>
                     <OrganizerTeamsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/:hackathonId/submissions"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <OrganizerSubmissionsPage />
                   </RoleGuard>
                 }
               />
