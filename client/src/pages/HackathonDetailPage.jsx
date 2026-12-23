@@ -119,19 +119,29 @@ export function HackathonDetailPage() {
           Back to Hackathons
         </Link>
 
-        {canManage && (
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(hackathon.resultsPublished || canManage) && (
             <Button variant="outline" size="sm" asChild>
-              <Link to="/dashboard/hackathons">Dashboard</Link>
-            </Button>
-            <Button size="sm" asChild>
-              <Link to={`/dashboard/hackathons/${hackathon.slug}/edit`}>
-                <Pencil className="h-3.5 w-3.5" />
-                Edit
+              <Link to={`/hackathons/${hackathon.id}/leaderboard`}>
+                <Trophy className="h-3.5 w-3.5" />
+                Leaderboard
               </Link>
             </Button>
-          </div>
-        )}
+          )}
+          {canManage && (
+            <>
+              <Button variant="outline" size="sm" asChild>
+                <Link to="/dashboard/hackathons">Dashboard</Link>
+              </Button>
+              <Button size="sm" asChild>
+                <Link to={`/dashboard/hackathons/${hackathon.slug}/edit`}>
+                  <Pencil className="h-3.5 w-3.5" />
+                  Edit
+                </Link>
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border bg-card">

@@ -16,6 +16,12 @@ import { OrganizerTeamsPage } from '@/pages/OrganizerTeamsPage';
 import { OrganizerSubmissionsPage } from '@/pages/OrganizerSubmissionsPage';
 import { SubmissionWorkspacePage } from '@/pages/SubmissionWorkspacePage';
 import { ProjectDetailPage } from '@/pages/ProjectDetailPage';
+import { RubricBuilderPage } from '@/pages/RubricBuilderPage';
+import { JudgeManagementPage } from '@/pages/JudgeManagementPage';
+import { JudgeDashboardPage } from '@/pages/JudgeDashboardPage';
+import { ScoringWorkspacePage } from '@/pages/ScoringWorkspacePage';
+import { LeaderboardPage } from '@/pages/LeaderboardPage';
+import { OrganizerResultsPage } from '@/pages/OrganizerResultsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -31,6 +37,7 @@ export function App() {
             <Route index element={<HomePage />} />
             <Route path="hackathons" element={<HackathonsPage />} />
             <Route path="hackathons/:slug" element={<HackathonDetailPage />} />
+            <Route path="hackathons/:hackathonId/leaderboard" element={<LeaderboardPage />} />
             <Route path="projects/:id" element={<ProjectDetailPage />} />
 
             <Route element={<GuestRoute />}>
@@ -64,6 +71,46 @@ export function App() {
                 element={
                   <RoleGuard allowedRoles={['organizer']}>
                     <OrganizerSubmissionsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/:hackathonId/rubric"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <RubricBuilderPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/:hackathonId/judges"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <JudgeManagementPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="dashboard/hackathons/:hackathonId/results"
+                element={
+                  <RoleGuard allowedRoles={['organizer']}>
+                    <OrganizerResultsPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="judge"
+                element={
+                  <RoleGuard allowedRoles={['judge']}>
+                    <JudgeDashboardPage />
+                  </RoleGuard>
+                }
+              />
+              <Route
+                path="judge/submissions/:submissionId"
+                element={
+                  <RoleGuard allowedRoles={['judge']}>
+                    <ScoringWorkspacePage />
                   </RoleGuard>
                 }
               />

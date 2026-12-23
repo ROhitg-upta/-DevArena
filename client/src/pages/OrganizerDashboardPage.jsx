@@ -5,12 +5,14 @@ import {
   Ban,
   CheckCircle2,
   FolderGit2,
+  ListChecks,
   Pencil,
   Plus,
   RefreshCw,
   Rocket,
   Trash2,
   Trophy,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import {
@@ -261,6 +263,27 @@ export function OrganizerDashboardPage() {
                       <Link to={`/dashboard/hackathons/${hackathon.id}/submissions`}>
                         <FolderGit2 className="h-3.5 w-3.5" />
                         Projects
+                      </Link>
+                    </Button>
+
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/dashboard/hackathons/${hackathon.id}/rubric`}>
+                        <ListChecks className="h-3.5 w-3.5" />
+                        Rubric
+                      </Link>
+                    </Button>
+
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/dashboard/hackathons/${hackathon.id}/judges`}>
+                        <UserCheck className="h-3.5 w-3.5" />
+                        Judges
+                      </Link>
+                    </Button>
+
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to={`/dashboard/hackathons/${hackathon.id}/results`}>
+                        <Trophy className="h-3.5 w-3.5" />
+                        Results
                       </Link>
                     </Button>
 

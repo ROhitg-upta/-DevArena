@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, Menu, Moon, Sun, Terminal, User, Users, X } from 'lucide-react';
+import { ClipboardCheck, LayoutDashboard, LogOut, Menu, Moon, Sun, Terminal, User, Users, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -90,6 +90,14 @@ export function Navbar() {
               My Hackathons
             </Link>
           )}
+          {user && (user.role === 'judge' || user.role === 'admin') && (
+            <Link
+              to="/judge"
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Judging
+            </Link>
+          )}
           {isAuthenticated && (
             <Link
               to="/teams"
@@ -156,6 +164,14 @@ export function Navbar() {
                     <Link to="/dashboard/hackathons">
                       <LayoutDashboard className="h-4 w-4" />
                       My Hackathons
+                    </Link>
+                  </DropdownMenuItem>
+                )}
+                {(user.role === 'judge' || user.role === 'admin') && (
+                  <DropdownMenuItem asChild>
+                    <Link to="/judge">
+                      <ClipboardCheck className="h-4 w-4" />
+                      Judging Queue
                     </Link>
                   </DropdownMenuItem>
                 )}
@@ -229,6 +245,15 @@ export function Navbar() {
                 className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
               >
                 My Hackathons
+              </Link>
+            )}
+            {user && (user.role === 'judge' || user.role === 'admin') && (
+              <Link
+                to="/judge"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                Judging
               </Link>
             )}
             {isAuthenticated && (
