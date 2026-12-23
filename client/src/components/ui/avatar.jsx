@@ -1,6 +1,9 @@
 import { cn } from '@/lib/utils';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 
 export function Avatar({ src, alt, fallback, className }) {
+  const optimizedSrc = optimizeCloudinaryUrl(src, { width: 160 });
+
   return (
     <div
       className={cn(
@@ -8,8 +11,14 @@ export function Avatar({ src, alt, fallback, className }) {
         className
       )}
     >
-      {src ? (
-        <img src={src} alt={alt || 'User avatar'} className="h-full w-full object-cover" />
+      {optimizedSrc ? (
+        <img
+          src={optimizedSrc}
+          alt={alt || 'User avatar'}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
       ) : (
         <span>{fallback}</span>
       )}

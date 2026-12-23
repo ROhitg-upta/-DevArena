@@ -3,6 +3,7 @@ import { Calendar, Globe, MapPin, Trophy, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from './StatusBadge';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 
 const formatDate = (value) => {
   if (!value) return 'TBD';
@@ -31,10 +32,11 @@ export function HackathonCard({ hackathon, showStatus = false, footer = null }) 
       >
         {hackathon.banner?.url ? (
           <img
-            src={hackathon.banner.url}
+            src={optimizeCloudinaryUrl(hackathon.banner.url, { width: 800 })}
             alt={hackathon.title}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-primary/25 via-primary/10 to-secondary text-primary">

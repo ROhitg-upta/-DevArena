@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/hackathons/EmptyState';
 import { StatusBadge } from '@/components/hackathons/StatusBadge';
 import { RegistrationPanel } from '@/components/teams/RegistrationPanel';
 import { AnnouncementsFeed } from '@/components/announcements/AnnouncementsFeed';
+import { optimizeCloudinaryUrl } from '@/lib/cloudinaryUrl';
 
 const formatDateTime = (value) => {
   if (!value) return 'TBD';
@@ -157,8 +158,9 @@ export function HackathonDetailPage() {
         <div className="relative aspect-[16/9] w-full bg-muted sm:aspect-[21/8]">
           {hackathon.banner?.url ? (
             <img
-              src={hackathon.banner.url}
+              src={optimizeCloudinaryUrl(hackathon.banner.url, { width: 1400 })}
               alt={hackathon.title}
+              decoding="async"
               className="h-full w-full object-cover"
             />
           ) : (
