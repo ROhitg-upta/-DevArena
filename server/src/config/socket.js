@@ -21,3 +21,5 @@ export const getIO = () => {
   }
   return ioInstance;
 };
+
+export const tryGetIO = () => ioInstance;
