@@ -4,6 +4,7 @@ import {
   canJoinTeamRoom,
   socketAuthMiddleware,
 } from './auth.js';
+import { emitTeamPresence, registerChatHandlers } from './chat.js';
 
 export const userRoom = (userId) => `user:${String(userId)}`;
 export const teamRoom = (teamId) => `team:${String(teamId)}`;
@@ -34,6 +35,7 @@ export const kickUserFromTeamRoom = async (teamId, userId, reason = 'removed_fro
       teamId: String(teamId),
       userId: targetUserId,
     });
+    await emitTeamPresence(io, teamId);
   } catch (error) {
     console.warn('[Socket] Failed to remove user from team room:', error?.message || error);
   }
@@ -85,6 +87,7 @@ export const registerSocketHandlers = (io, { onConnection = [] } = {}) => {
           });
         }
         await socket.join(teamRoom(teamId));
+        await emitTeamPresence(io, teamId);
         return safeAck(ack, { ok: true, room: teamRoom(teamId) });
       } catch {
         return safeAck(ack, {
@@ -98,9 +101,12 @@ export const registerSocketHandlers = (io, { onConnection = [] } = {}) => {
     socket.on('team:leave', async ({ teamId } = {}, ack) => {
       if (teamId) {
         await socket.leave(teamRoom(teamId));
+        await emitTeamPresence(io, teamId);
       }
       safeAck(ack, { ok: true });
     });
+
+    registerChatHandlers(io, socket);
 
     for (const register of onConnection) {
       register(io, socket);
