@@ -15,6 +15,7 @@ import announcementRoutes, {
 } from './announcement.routes.js';
 import messageRoutes, { teamMessagesRouter } from './chat.routes.js';
 import adminRoutes from './admin.routes.js';
+import analyticsRoutes from './analytics.routes.js';
 
 const router = Router();
 
@@ -29,6 +30,7 @@ router.use('/hackathons', rubricRoutes);
 router.use('/hackathons', hackathonJudgesRouter);
 router.use('/hackathons', leaderboardRoutes);
 router.use('/hackathons', hackathonAnnouncementsRouter);
+router.use('/hackathons', analyticsRoutes);
 router.use('/teams', teamRoutes);
 router.use('/teams', teamMessagesRouter);
 router.use('/submissions', submissionRoutes);
