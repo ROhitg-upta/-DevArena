@@ -1,9 +1,11 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { sendResponse } from '../utils/apiResponse.js';
 import {
+  addSubmissionScreenshots,
   createDraftSubmission,
   getMySubmissions,
   getSubmissionById,
+  removeSubmissionScreenshot,
   submitProject,
   updateSubmission,
   updateSubmissionThumbnail,
@@ -73,6 +75,34 @@ export const uploadThumbnailHandler = asyncHandler(async (req, res) => {
     statusCode: 200,
     success: true,
     message: 'Project thumbnail updated successfully',
+    data: { submission },
+  });
+});
+
+export const uploadScreenshotsHandler = asyncHandler(async (req, res) => {
+  const submission = await addSubmissionScreenshots(
+    req.validated.params.id,
+    req.files,
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Screenshots uploaded successfully',
+    data: { submission },
+  });
+});
+
+export const deleteScreenshotHandler = asyncHandler(async (req, res) => {
+  const submission = await removeSubmissionScreenshot(
+    req.validated.params.id,
+    req.validated.params.publicId,
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Screenshot removed successfully',
     data: { submission },
   });
 });

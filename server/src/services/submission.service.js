@@ -533,3 +533,80 @@ export const updateSubmissionThumbnail = async (submissionId, file, user) => {
     hackathonDoc: hackathon,
   });
 };
+
+const MAX_SCREENSHOTS = 5;
+
+export const addSubmissionScreenshots = async (submissionId, files, user) => {
+  if (!Array.isArray(files) || files.length === 0) {
+    throw ApiError.badRequest('Upload at least one screenshot image');
+  }
+
+  for (const file of files) {
+    assertValidImageFile(file, 'Screenshot');
+  }
+
+  const { submission, hackathon, team } = await loadSubmissionForLeaderWrite(submissionId, user);
+  const currentCount = Array.isArray(submission.screenshots) ? submission.screenshots.length : 0;
+
+  if (currentCount + files.length > MAX_SCREENSHOTS) {
+    const remaining = Math.max(0, MAX_SCREENSHOTS - currentCount);
+    throw ApiError.badRequest(
+      remaining === 0
+        ? 'Maximum of 5 screenshots already uploaded. Remove one first.'
+        : `You can only add ${remaining} more screenshot${remaining === 1 ? '' : 's'} (max 5).`
+    );
+  }
+
+  const uploadedAssets = [];
+  try {
+    for (const file of files) {
+      const uploaded = await uploadImageBuffer(file.buffer, {
+        folder: 'devarena/submissions/screenshots',
+        transformation: [
+          { width: 1600, height: 1000, crop: 'limit' },
+          { quality: 'auto', fetch_format: 'auto' },
+        ],
+      });
+      uploadedAssets.push({
+        url: uploaded.secure_url,
+        publicId: uploaded.public_id,
+      });
+    }
+
+    submission.screenshots = [...(submission.screenshots || []), ...uploadedAssets];
+    await submission.save();
+  } catch (error) {
+    await Promise.all(
+      uploadedAssets.map((asset) => destroyImageSafely(asset.publicId, 'submission screenshot'))
+    );
+    throw error;
+  }
+
+  await populateSubmission(submission);
+  return serializeSubmission(submission, {
+    includePrivate: true,
+    teamDoc: team,
+    hackathonDoc: hackathon,
+  });
+};
+
+export const removeSubmissionScreenshot = async (submissionId, publicId, user) => {
+  const { submission, hackathon, team } = await loadSubmissionForLeaderWrite(submissionId, user);
+  const existing = Array.isArray(submission.screenshots) ? submission.screenshots : [];
+  const exists = existing.some((item) => item.publicId === publicId);
+
+  if (!exists) {
+    throw ApiError.notFound('Screenshot not found on this submission');
+  }
+
+  submission.screenshots = existing.filter((item) => item.publicId !== publicId);
+  await submission.save();
+  await destroyImageSafely(publicId, 'submission screenshot');
+
+  await populateSubmission(submission);
+  return serializeSubmission(submission, {
+    includePrivate: true,
+    teamDoc: team,
+    hackathonDoc: hackathon,
+  });
+};

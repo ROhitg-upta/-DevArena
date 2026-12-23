@@ -1,18 +1,21 @@
 import { Router } from 'express';
 import { optionalAuth, requireAuth } from '../middlewares/auth.middleware.js';
-import { uploadThumbnail } from '../middlewares/upload.middleware.js';
+import { uploadScreenshots, uploadThumbnail } from '../middlewares/upload.middleware.js';
 import { validate } from '../middlewares/validate.middleware.js';
 import {
   createSubmissionSchema,
+  removeScreenshotParamSchema,
   submissionIdParamSchema,
   updateSubmissionSchema,
 } from '../validators/submission.validator.js';
 import {
   create,
+  deleteScreenshotHandler,
   getById,
   getMine,
   submit,
   update,
+  uploadScreenshotsHandler,
   uploadThumbnailHandler,
 } from '../controllers/submission.controller.js';
 
@@ -29,6 +32,19 @@ router.post(
   validate(submissionIdParamSchema),
   uploadThumbnail,
   uploadThumbnailHandler
+);
+router.post(
+  '/:id/screenshots',
+  requireAuth,
+  validate(submissionIdParamSchema),
+  uploadScreenshots,
+  uploadScreenshotsHandler
+);
+router.delete(
+  '/:id/screenshots/:publicId',
+  requireAuth,
+  validate(removeScreenshotParamSchema),
+  deleteScreenshotHandler
 );
 
 export default router;
