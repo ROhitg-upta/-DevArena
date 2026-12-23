@@ -10,6 +10,7 @@ import {
   create,
   getById,
   getMine,
+  submit,
   update,
 } from '../controllers/submission.controller.js';
 
@@ -19,5 +20,6 @@ router.get('/me', requireAuth, getMine);
 router.post('/', requireAuth, validate(createSubmissionSchema), create);
 router.get('/:id', optionalAuth, validate(submissionIdParamSchema), getById);
 router.patch('/:id', requireAuth, validate(updateSubmissionSchema), update);
+router.post('/:id/submit', requireAuth, validate(submissionIdParamSchema), submit);
 
 export default router;

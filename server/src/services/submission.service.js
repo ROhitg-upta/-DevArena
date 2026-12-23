@@ -462,3 +462,30 @@ export const updateSubmission = async (submissionId, payload, user) => {
     hackathonDoc: hackathon,
   });
 };
+
+export const submitProject = async (submissionId, user) => {
+  const { submission, hackathon, team } = await loadSubmissionForLeaderWrite(submissionId, user);
+
+  if (submission.status === 'submitted') {
+    throw ApiError.badRequest('This project has already been submitted');
+  }
+
+  const checklist = computeSubmissionChecklist(submission, team, hackathon);
+  if (!checklist.isReady) {
+    throw ApiError.badRequest(
+      `Cannot submit project yet. Missing or invalid: ${checklist.missing.join(', ')}.`,
+      { checklist }
+    );
+  }
+
+  submission.status = 'submitted';
+  submission.submittedAt = new Date();
+  await submission.save();
+  await populateSubmission(submission);
+
+  return serializeSubmission(submission, {
+    includePrivate: true,
+    teamDoc: team,
+    hackathonDoc: hackathon,
+  });
+};
