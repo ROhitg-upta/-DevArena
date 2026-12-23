@@ -1,0 +1,37 @@
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { sendResponse } from '../utils/apiResponse.js';
+import {
+  createDraftSubmission,
+  getMySubmissions,
+  getSubmissionById,
+} from '../services/submission.service.js';
+
+export const create = asyncHandler(async (req, res) => {
+  const submission = await createDraftSubmission(req.validated.body, req.user);
+  return sendResponse(res, {
+    statusCode: 201,
+    success: true,
+    message: 'Submission draft created successfully',
+    data: { submission },
+  });
+});
+
+export const getMine = asyncHandler(async (req, res) => {
+  const submissions = await getMySubmissions(req.user);
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Your submissions retrieved successfully',
+    data: { submissions },
+  });
+});
+
+export const getById = asyncHandler(async (req, res) => {
+  const submission = await getSubmissionById(req.validated.params.id, req.user);
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Submission retrieved successfully',
+    data: { submission },
+  });
+});

@@ -5,6 +5,7 @@ import profileRoutes from './profile.routes.js';
 import hackathonRoutes from './hackathon.routes.js';
 import registrationRoutes from './registration.routes.js';
 import teamRoutes, { hackathonTeamsRouter } from './team.routes.js';
+import submissionRoutes from './submission.routes.js';
 
 const router = Router();
 
@@ -15,5 +16,6 @@ router.use('/hackathons', hackathonRoutes);
 router.use('/hackathons', registrationRoutes);
 router.use('/hackathons', hackathonTeamsRouter);
 router.use('/teams', teamRoutes);
+router.use('/submissions', submissionRoutes);
 
 export default router;
