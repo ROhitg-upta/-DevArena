@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import { SocketProvider } from '@/context/SocketContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { GuestRoute } from '@/components/auth/GuestRoute';
@@ -22,6 +23,7 @@ import { JudgeDashboardPage } from '@/pages/JudgeDashboardPage';
 import { ScoringWorkspacePage } from '@/pages/ScoringWorkspacePage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
 import { OrganizerResultsPage } from '@/pages/OrganizerResultsPage';
+import { NotificationsPage } from '@/pages/NotificationsPage';
 import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -31,7 +33,8 @@ export function App() {
   return (
     <AuthProvider>
       <ToastProvider>
-        <BrowserRouter>
+        <SocketProvider>
+          <BrowserRouter>
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<HomePage />} />
@@ -47,6 +50,7 @@ export function App() {
 
             <Route element={<ProtectedRoute />}>
               <Route path="profile" element={<ProfilePage />} />
+              <Route path="notifications" element={<NotificationsPage />} />
               <Route path="teams" element={<MyTeamPage />} />
               <Route path="submissions/new" element={<SubmissionWorkspacePage />} />
               <Route path="submissions/:id/edit" element={<SubmissionWorkspacePage />} />
@@ -134,8 +138,9 @@ export function App() {
 
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-        </Routes>
-      </BrowserRouter>
+          </Routes>
+          </BrowserRouter>
+        </SocketProvider>
       </ToastProvider>
     </AuthProvider>
   );

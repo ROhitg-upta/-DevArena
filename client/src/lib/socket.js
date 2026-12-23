@@ -10,6 +10,10 @@ export const getSocket = () => {
     socket = io(SOCKET_URL, {
       autoConnect: false,
       withCredentials: true,
+      reconnection: true,
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: 1000,
+      reconnectionDelayMax: 10000,
       transports: ['websocket', 'polling'],
       auth: (cb) => {
         cb({ token: getAccessToken() });
@@ -28,7 +32,7 @@ export const connectSocket = () => {
 };
 
 export const disconnectSocket = () => {
-  if (socket?.connected) {
+  if (socket) {
     socket.disconnect();
   }
 };
