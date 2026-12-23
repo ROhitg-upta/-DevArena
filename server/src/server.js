@@ -1,7 +1,7 @@
 import http from 'node:http';
 import app from './app.js';
 import { env } from './config/env.js';
-import { connectDB, disconnectDB } from './config/db.js';
+import { connectDB, disconnectDB, maskMongoSecrets } from './config/db.js';
 import { configureCloudinary } from './config/cloudinary.js';
 import { initSocket } from './config/socket.js';
 import { registerSocketHandlers } from './sockets/index.js';
@@ -27,7 +27,10 @@ const startServer = async () => {
       });
     });
   } catch (error) {
-    logger.error('server_start_failed', { message: error.message });
+    logger.error('server_start_failed', {
+      name: error?.name || 'Error',
+      message: maskMongoSecrets(error?.message),
+    });
     process.exit(1);
   }
 };
