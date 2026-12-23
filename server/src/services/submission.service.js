@@ -381,3 +381,84 @@ export const getSubmissionById = async (submissionId, viewer = null) => {
 
   return serializeSubmission(submission, { includePrivate: hasPrivateAccess });
 };
+
+const EDITABLE_SUBMISSION_FIELDS = [
+  'title',
+  'tagline',
+  'description',
+  'problemStatement',
+  'solution',
+  'techStack',
+  'githubUrl',
+  'liveUrl',
+  'videoUrl',
+];
+
+const loadSubmissionForLeaderWrite = async (submissionId, user) => {
+  const submission = await Submission.findById(submissionId);
+  if (!submission) {
+    throw ApiError.notFound('Submission not found');
+  }
+  const [hackathon, team] = await Promise.all([
+    Hackathon.findById(submission.hackathon),
+    Team.findById(submission.team),
+  ]);
+  if (!team) {
+    throw ApiError.notFound('Team not found');
+  }
+  assertLeaderOnly(team, user);
+  assertBeforeSubmissionDeadline(hackathon);
+  await assertTeamRegisteredForHackathon(team, submission.hackathon);
+
+  if (submission.status === 'disqualified') {
+    throw ApiError.badRequest('Disqualified submissions are read-only and cannot be modified');
+  }
+
+  return { submission, hackathon, team };
+};
+
+export const updateSubmission = async (submissionId, payload, user) => {
+  const { submission, hackathon, team } = await loadSubmissionForLeaderWrite(submissionId, user);
+
+  for (const field of EDITABLE_SUBMISSION_FIELDS) {
+    if (payload[field] !== undefined) {
+      submission[field] = payload[field];
+    }
+  }
+
+  if (payload.screenshotOrder !== undefined) {
+    const existingMap = new Map(
+      (submission.screenshots || []).map((item) => [item.publicId, item])
+    );
+    const requested = payload.screenshotOrder;
+    if (
+      requested.length !== existingMap.size ||
+      new Set(requested).size !== existingMap.size ||
+      requested.some((pid) => !existingMap.has(pid))
+    ) {
+      throw ApiError.badRequest(
+        'screenshotOrder must include every existing screenshot publicId exactly once'
+      );
+    }
+    submission.screenshots = requested.map((pid) => existingMap.get(pid));
+  }
+
+  // Already-submitted projects must stay valid against the full checklist
+  if (submission.status === 'submitted') {
+    const checklist = computeSubmissionChecklist(submission, team, hackathon);
+    if (!checklist.isReady) {
+      throw ApiError.badRequest(
+        `Submitted project must remain complete. Missing or invalid: ${checklist.missing.join(', ')}.`,
+        { missing: checklist.missing }
+      );
+    }
+  }
+
+  await submission.save();
+  await populateSubmission(submission);
+  return serializeSubmission(submission, {
+    includePrivate: true,
+    teamDoc: team,
+    hackathonDoc: hackathon,
+  });
+};

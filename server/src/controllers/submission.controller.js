@@ -4,6 +4,7 @@ import {
   createDraftSubmission,
   getMySubmissions,
   getSubmissionById,
+  updateSubmission,
 } from '../services/submission.service.js';
 
 export const create = asyncHandler(async (req, res) => {
@@ -32,6 +33,20 @@ export const getById = asyncHandler(async (req, res) => {
     statusCode: 200,
     success: true,
     message: 'Submission retrieved successfully',
+    data: { submission },
+  });
+});
+
+export const update = asyncHandler(async (req, res) => {
+  const submission = await updateSubmission(
+    req.validated.params.id,
+    req.validated.body,
+    req.user
+  );
+  return sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: 'Submission saved successfully',
     data: { submission },
   });
 });
