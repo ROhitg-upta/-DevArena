@@ -11,23 +11,20 @@ import { Input } from '@/components/ui/input';
 const PODIUM_META = {
   1: {
     label: '1st Place',
-    cardClass:
-      'rounded-[28px] border-[#d49b1a]/45 bg-gradient-to-b from-[#fef6df] to-card dark:from-[#2b2109] dark:to-card',
-    badgeClass: 'border-[#d49b1a]/35 bg-[#eab308]/15 text-[#8a5a00] dark:text-[#fde047]',
+    cardClass: 'rounded-[28px] border-amber-500/40 bg-card',
+    badgeClass: 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300',
     orderClass: 'md:order-2 md:-translate-y-3',
   },
   2: {
     label: '2nd Place',
-    cardClass:
-      'rounded-[24px] border-[#94a3b8]/45 bg-gradient-to-b from-[#f2f4f7] to-card dark:from-[#1f2328] dark:to-card',
-    badgeClass: 'border-[#94a3b8]/35 bg-[#94a3b8]/15 text-[#475569] dark:text-[#e2e8f0]',
+    cardClass: 'rounded-[24px] border-slate-400/40 bg-card',
+    badgeClass: 'border-slate-400/35 bg-slate-500/10 text-slate-700 dark:text-slate-200',
     orderClass: 'md:order-1',
   },
   3: {
     label: '3rd Place',
-    cardClass:
-      'rounded-[24px] border-[#c26b2e]/40 bg-gradient-to-b from-[#fbefe6] to-card dark:from-[#29170b] dark:to-card',
-    badgeClass: 'border-[#c26b2e]/35 bg-[#d97706]/15 text-[#7c3a10] dark:text-[#fdba74]',
+    cardClass: 'rounded-[24px] border-orange-500/35 bg-card',
+    badgeClass: 'border-orange-500/35 bg-orange-500/10 text-orange-800 dark:text-orange-300',
     orderClass: 'md:order-3',
   },
 };

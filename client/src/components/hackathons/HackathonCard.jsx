@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bookmark, Calendar, Globe, MapPin, Trophy, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,13 @@ export function HackathonCard({
   onToggleBookmark,
   footer = null,
 }) {
+  const bannerUrl = hackathon.banner?.url || '';
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [bannerUrl]);
+
   const organizerName =
     typeof hackathon.organizer === 'object' ? hackathon.organizer?.name : 'DevArena Host';
 
@@ -41,21 +49,19 @@ export function HackathonCard({
         featured ? 'rounded-[28px]' : 'rounded-[20px]'
       )}
     >
-      <div
-        className={cn(
-          'relative w-full overflow-hidden bg-surface-inset',
-          featured ? 'aspect-[16/9] sm:aspect-[21/10]' : 'aspect-[16/10]'
-        )}
-      >
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
         <Link
           to={`/hackathons/${hackathon.slug}`}
           className="block h-full w-full focus-visible:outline-none"
           aria-label={`View ${hackathon.title}`}
         >
-          {hackathon.banner?.url ? (
+          {bannerUrl && !imgFailed ? (
             <img
-              src={optimizeCloudinaryUrl(hackathon.banner.url, { width: featured ? 1100 : 800 })}
-              alt={hackathon.title}
+              src={optimizeCloudinaryUrl(bannerUrl, { width: featured ? 1200 : 800 })}
+              alt={`${hackathon.title} hackathon banner`}
+              width={1600}
+              height={900}
+              onError={() => setImgFailed(true)}
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
               loading="lazy"
               decoding="async"
@@ -138,7 +144,7 @@ export function HackathonCard({
               to={`/hackathons/${hackathon.slug}`}
               aria-hidden="true"
               tabIndex={-1}
-              className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-inset text-muted-foreground transition-[background-color,color,transform] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-primary group-hover:text-primary-foreground"
+              className="mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground transition-[background-color,color,transform] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:bg-primary group-hover:text-primary-foreground"
             >
               <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
             </Link>
@@ -180,7 +186,7 @@ export function HackathonCard({
             {hackathon.tags.slice(0, featured ? 4 : 3).map((tag) => (
               <span
                 key={tag}
-                className="rounded-full bg-surface-inset px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground"
+                className="rounded-full bg-muted px-2.5 py-0.5 font-mono text-[11px] text-muted-foreground"
               >
                 #{tag}
               </span>

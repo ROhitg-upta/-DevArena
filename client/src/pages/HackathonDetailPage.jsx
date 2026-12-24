@@ -76,8 +76,14 @@ export function HackathonDetailPage() {
   const activeTab = TABS.some((t) => t.id === rawTab) ? rawTab : 'overview';
 
   const [state, setState] = useState({ loading: true, hackathon: null, error: '' });
+  const [bannerFailed, setBannerFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lbState, setLbState] = useState({ loading: false, entries: [], status: 0, error: '' });
+
+  const bannerUrl = state.hackathon?.banner?.url || '';
+  useEffect(() => {
+    setBannerFailed(false);
+  }, [bannerUrl]);
 
   const setActiveTab = (tabId) => {
     const next = new URLSearchParams(searchParams);
@@ -152,7 +158,7 @@ export function HackathonDetailPage() {
     return (
       <div className="mx-auto max-w-[1280px] space-y-6 px-4 py-10 sm:px-6 lg:px-8">
         <Skeleton className="h-5 w-36" />
-        <Skeleton className="aspect-[16/9] w-full rounded-[28px] sm:aspect-[21/8]" />
+        <Skeleton className="aspect-[16/9] max-h-[540px] w-full rounded-[28px]" />
         <Skeleton className="h-12 w-full rounded-full" />
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <Skeleton className="h-72 rounded-[20px] lg:col-span-2" />
@@ -226,7 +232,7 @@ export function HackathonDetailPage() {
       amount: prizePool > 0 ? `$${Math.round(prizePool * 0.5).toLocaleString()}` : 'Winner Trophy',
       note: prizePool > 0 ? '50% of total pool' : 'Grand Champion',
       perks: ['Featured on DevArena showcase', 'Verified winner badge', 'Top rubric honors'],
-      tone: 'border-[#d49b1a]/45 bg-gradient-to-b from-[#fef6df] to-card dark:from-[#2b2109] dark:to-card',
+      tone: 'border-amber-500/40 bg-card',
     },
     {
       rank: '2nd Place',
@@ -234,7 +240,7 @@ export function HackathonDetailPage() {
       amount: prizePool > 0 ? `$${Math.round(prizePool * 0.3).toLocaleString()}` : 'Runner-Up Award',
       note: prizePool > 0 ? '30% of total pool' : 'Finalist Honors',
       perks: ['Leaderboard podium placement', 'Judge feedback report', 'Certificate of merit'],
-      tone: 'border-[#94a3b8]/45 bg-gradient-to-b from-[#f2f4f7] to-card dark:from-[#1f2328] dark:to-card',
+      tone: 'border-slate-400/40 bg-card',
     },
     {
       rank: '3rd Place',
@@ -242,7 +248,7 @@ export function HackathonDetailPage() {
       amount: prizePool > 0 ? `$${Math.round(prizePool * 0.2).toLocaleString()}` : 'Special Mention',
       note: prizePool > 0 ? '20% of total pool' : 'Community Favorite',
       perks: ['Podium recognition', 'Public showcase card', 'Certificate of merit'],
-      tone: 'border-[#c26b2e]/40 bg-gradient-to-b from-[#fbefe6] to-card dark:from-[#29170b] dark:to-card',
+      tone: 'border-orange-500/35 bg-card',
     },
   ];
 
@@ -285,18 +291,25 @@ export function HackathonDetailPage() {
 
       {/* Hero Banner */}
       <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-card shadow-[var(--elev-md)]">
-        <div className="relative aspect-[16/10] w-full sm:aspect-[21/8]">
-          {hackathon.banner?.url ? (
+        <div className="relative aspect-[16/9] max-h-[540px] w-full bg-muted">
+          {bannerUrl && !bannerFailed ? (
             <img
-              src={optimizeCloudinaryUrl(hackathon.banner.url, { width: 1400 })}
-              alt={hackathon.title}
+              src={optimizeCloudinaryUrl(bannerUrl, { width: 1600 })}
+              alt={`${hackathon.title} hackathon banner`}
+              width={1600}
+              height={900}
+              fetchPriority="high"
               decoding="async"
+              onError={() => setBannerFailed(true)}
               className="h-full w-full object-cover"
             />
           ) : (
             <GeneratedBanner seed={hackathon.slug || hackathon.title} title={hackathon.title} />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#141210]/90 via-[#141210]/35 to-transparent" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/35 to-transparent"
+          />
           <div className="absolute right-5 bottom-5 left-5 space-y-2.5 sm:right-8 sm:bottom-8 sm:left-8">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={hackathon.status} className="bg-card/95 backdrop-blur-md" />
@@ -414,7 +427,7 @@ export function HackathonDetailPage() {
                 {hackathon.rules?.length > 0 ? (
                   <ol className="space-y-3 text-sm text-muted-foreground">
                     {hackathon.rules.map((rule, index) => (
-                      <li key={index} className="flex items-start gap-3.5 rounded-[14px] border border-hairline bg-surface-inset p-3.5">
+                      <li key={index} className="flex items-start gap-3.5 rounded-[14px] border border-hairline bg-muted p-3.5">
                         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-xs font-semibold text-primary tabular-nums">
                           {index + 1}
                         </span>

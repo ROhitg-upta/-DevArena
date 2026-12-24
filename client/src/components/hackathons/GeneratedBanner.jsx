@@ -1,12 +1,12 @@
 import { cn } from '@/lib/utils';
 
 const PALETTES = [
-  ['#f7e2d9', '#f2ede5', '#c93812'],
-  ['#e5edf5', '#f2ede5', '#0a558c'],
-  ['#e3f1ea', '#f2ede5', '#0e6b47'],
-  ['#f4ebd9', '#f2ede5', '#8a4b08'],
-  ['#ece6f3', '#f2ede5', '#6b3fa0'],
-  ['#f3e7df', '#faf3ec', '#d14d24'],
+  ['#fafafa', '#f5f5f5', '#c93812'],
+  ['#f4f7fa', '#f5f5f5', '#0a558c'],
+  ['#f2f7f4', '#f5f5f5', '#0e6b47'],
+  ['#f7f5f0', '#f5f5f5', '#8a4b08'],
+  ['#f5f3f7', '#f5f5f5', '#6b3fa0'],
+  ['#f8f4f2', '#f5f5f5', '#c93812'],
 ];
 
 const hashSeed = (seed = '') => {

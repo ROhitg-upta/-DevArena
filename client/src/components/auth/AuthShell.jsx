@@ -18,7 +18,7 @@ export function AuthShell({
   return (
     <div className="mx-auto grid min-h-[calc(100vh-4.5rem)] max-w-[1280px] grid-cols-1 gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:items-center lg:gap-12 lg:px-8">
       {/* Left Brand Panel (compact header on mobile) */}
-      <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-surface-inset p-6 sm:p-8 lg:col-span-6 lg:flex lg:min-h-[600px] lg:flex-col lg:justify-between lg:p-12">
+      <div className="relative overflow-hidden rounded-[28px] border border-hairline bg-muted p-6 sm:p-8 lg:col-span-6 lg:flex lg:min-h-[600px] lg:flex-col lg:justify-between lg:p-12">
         <GridBackdrop />
 
         <div className="relative z-10 flex items-center justify-between gap-4">

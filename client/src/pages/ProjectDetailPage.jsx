@@ -297,7 +297,7 @@ export function ProjectDetailPage() {
         </div>
 
         {/* Media Gallery */}
-        <div className="border-t border-hairline bg-surface-inset p-4 sm:p-6">
+        <div className="border-t border-hairline bg-muted p-4 sm:p-6">
           {activeMedia ? (
             <div className="space-y-4">
               <button
@@ -554,7 +554,7 @@ export function ProjectDetailPage() {
             <img
               src={activeMedia.url}
               alt={activeMedia.label}
-              className="max-h-[70vh] w-full rounded-[16px] border border-hairline object-contain bg-surface-inset"
+              className="max-h-[70vh] w-full rounded-[16px] border border-hairline bg-muted object-contain"
             />
             {gallery.length > 1 && (
               <div className="flex items-center justify-between">

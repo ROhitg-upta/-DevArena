@@ -57,7 +57,7 @@ export function CountdownTimer({ deadline, className = '', prominent = false }) 
         {units.map((unit) => (
           <div
             key={unit.label}
-            className="flex flex-col items-center rounded-[14px] border border-hairline bg-surface-inset py-2.5"
+            className="flex flex-col items-center rounded-[14px] border border-hairline bg-muted py-2.5"
           >
             <span className="font-mono text-lg font-semibold leading-none text-foreground tabular-nums">
               {unit.value}

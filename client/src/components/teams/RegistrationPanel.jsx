@@ -145,7 +145,7 @@ export function RegistrationPanel({ hackathon, onRegistrationChange, onShare, co
 
         <CountdownTimer deadline={hackathon.registrationDeadline} prominent />
 
-        <div className="grid grid-cols-2 gap-3 rounded-[16px] border border-hairline bg-surface-inset p-3.5 text-xs">
+        <div className="grid grid-cols-2 gap-3 rounded-[16px] border border-hairline bg-muted p-3.5 text-xs">
           <div>
             <span className="block text-muted-foreground">Prize Pool</span>
             <strong className="mt-0.5 inline-flex items-center gap-1 font-display text-base font-semibold text-foreground tabular-nums">
@@ -197,7 +197,7 @@ export function RegistrationPanel({ hackathon, onRegistrationChange, onShare, co
             </div>
 
             {registration.team && typeof registration.team === 'object' ? (
-              <div className="space-y-2.5 rounded-[16px] border border-hairline bg-surface-inset p-3.5">
+              <div className="space-y-2.5 rounded-[16px] border border-hairline bg-muted p-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-semibold text-foreground">
                     {registration.team.name}
