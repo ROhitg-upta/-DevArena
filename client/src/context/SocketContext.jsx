@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { getSocket, disconnectSocket } from '@/lib/socket';
 import { getUnreadCountApi } from '@/api/notification.api';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/context/ToastContext';
@@ -42,7 +41,7 @@ export function SocketProvider({ children }) {
     if (isInitializing) return undefined;
 
     if (!isAuthenticated) {
-      disconnectSocket();
+      import('@/lib/socket').then(({ disconnectSocket }) => disconnectSocket()).catch(() => {});
       setSocket(null);
       setConnectionState('disconnected');
       setUnreadCount(0);
@@ -50,9 +49,9 @@ export function SocketProvider({ children }) {
       return undefined;
     }
 
-    const instance = getSocket();
-    setSocket(instance);
-    setConnectionState(instance.connected ? 'online' : 'connecting');
+    let cancelled = false;
+    let instance = null;
+    setConnectionState('connecting');
     syncUnreadCount();
 
     const handleConnect = () => {
@@ -83,7 +82,7 @@ export function SocketProvider({ children }) {
         setConnectionState('reconnecting');
         try {
           await refreshSession();
-          instance.connect();
+          instance?.connect();
         } catch {
           setConnectionState('disconnected');
         } finally {
@@ -114,24 +113,38 @@ export function SocketProvider({ children }) {
       }
     };
 
-    instance.on('connect', handleConnect);
-    instance.on('disconnect', handleDisconnect);
-    instance.io.on('reconnect_attempt', handleReconnectAttempt);
-    instance.on('connect_error', handleConnectError);
-    instance.on('notification:new', handleNewNotification);
-    instance.on('notification:unread_count', handleUnreadCount);
+    import('@/lib/socket')
+      .then(({ getSocket }) => {
+        if (cancelled) return;
+        instance = getSocket();
+        setSocket(instance);
+        setConnectionState(instance.connected ? 'online' : 'connecting');
 
-    if (!instance.connected) {
-      instance.connect();
-    }
+        instance.on('connect', handleConnect);
+        instance.on('disconnect', handleDisconnect);
+        instance.io.on('reconnect_attempt', handleReconnectAttempt);
+        instance.on('connect_error', handleConnectError);
+        instance.on('notification:new', handleNewNotification);
+        instance.on('notification:unread_count', handleUnreadCount);
+
+        if (!instance.connected) {
+          instance.connect();
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setConnectionState('disconnected');
+      });
 
     return () => {
-      instance.off('connect', handleConnect);
-      instance.off('disconnect', handleDisconnect);
-      instance.io.off('reconnect_attempt', handleReconnectAttempt);
-      instance.off('connect_error', handleConnectError);
-      instance.off('notification:new', handleNewNotification);
-      instance.off('notification:unread_count', handleUnreadCount);
+      cancelled = true;
+      if (instance) {
+        instance.off('connect', handleConnect);
+        instance.off('disconnect', handleDisconnect);
+        instance.io.off('reconnect_attempt', handleReconnectAttempt);
+        instance.off('connect_error', handleConnectError);
+        instance.off('notification:new', handleNewNotification);
+        instance.off('notification:unread_count', handleUnreadCount);
+      }
     };
   }, [isAuthenticated, isInitializing, refreshSession, syncUnreadCount, toast]);
 
