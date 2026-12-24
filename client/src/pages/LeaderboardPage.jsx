@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Lock, RefreshCw, Trophy } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Lock, Radio, RefreshCw, Trophy } from 'lucide-react';
 import { getLeaderboardApi } from '@/api/judging.api';
+import { useSocket } from '@/context/SocketContext';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/hackathons/EmptyState';
 import { LeaderboardView } from '@/components/judging/LeaderboardView';
 
 export function LeaderboardPage() {
   const { hackathonId } = useParams();
+  const { isConnected } = useSocket();
   const [state, setState] = useState({
     loading: true,
     error: '',
@@ -37,27 +40,27 @@ export function LeaderboardPage() {
 
   if (state.loading) {
     return (
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12">
-        <div className="h-8 w-64 animate-pulse rounded bg-muted" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="h-36 animate-pulse rounded-xl bg-muted" />
-          <div className="h-44 animate-pulse rounded-xl bg-muted" />
-          <div className="h-36 animate-pulse rounded-xl bg-muted" />
+      <div className="mx-auto max-w-[1280px] space-y-8 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+        <Skeleton className="h-10 w-64" />
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <Skeleton className="h-48 rounded-[24px]" />
+          <Skeleton className="h-56 rounded-[28px]" />
+          <Skeleton className="h-48 rounded-[24px]" />
         </div>
-        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+        <Skeleton className="h-72 rounded-[20px]" />
       </div>
     );
   }
 
   if (state.status === 403) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
+      <div className="mx-auto max-w-3xl px-4 py-20">
         <EmptyState
           icon={Lock}
           title="Results not published yet"
           description="Judging is still underway. Rankings will appear here once the organizer publishes final results."
           action={
-            <Button asChild>
+            <Button variant="primary" asChild>
               <Link to="/hackathons">Browse Hackathons</Link>
             </Button>
           }
@@ -68,13 +71,13 @@ export function LeaderboardPage() {
 
   if (state.error || !state.data) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
+      <div className="mx-auto max-w-3xl px-4 py-20">
         <EmptyState
           icon={AlertCircle}
           title="Leaderboard unavailable"
           description={state.error || 'Could not load rankings.'}
           action={
-            <Button variant="outline" onClick={loadLeaderboard}>
+            <Button variant="secondary" onClick={loadLeaderboard}>
               <RefreshCw className="h-4 w-4" />
               Retry
             </Button>
@@ -87,31 +90,40 @@ export function LeaderboardPage() {
   const { hackathon, leaderboard, resultsPublished } = state.data;
 
   return (
-    <div className="animate-page-in mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      <div className="space-y-2">
+    <div className="mx-auto max-w-[1280px] space-y-10 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <header className="space-y-4">
         <Link
           to={hackathon?.slug ? `/hackathons/${hackathon.slug}` : '/hackathons'}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           {hackathon?.title || 'Hackathons'}
         </Link>
 
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="space-y-1">
-            <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-4xl">
-              <Trophy className="h-7 w-7 text-primary" />
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="space-y-2">
+            <p className="font-overline text-primary">RANKINGS</p>
+            <h1 className="font-display text-[clamp(2rem,4.5vw,3.5rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-foreground">
               Leaderboard
             </h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-base text-muted-foreground">
               {hackathon?.title} — ranked by average weighted rubric score.
             </p>
           </div>
-          <Badge variant={resultsPublished ? 'success' : 'warning'}>
-            {resultsPublished ? 'Official results' : 'Organizer preview'}
-          </Badge>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {isConnected && (
+              <Badge variant="success" className="gap-1.5">
+                <Radio className="h-3 w-3 animate-pulse motion-reduce:animate-none" />
+                Live updates
+              </Badge>
+            )}
+            <Badge variant={resultsPublished ? 'ember' : 'warning'}>
+              {resultsPublished ? 'Official results' : 'Organizer preview'}
+            </Badge>
+          </div>
         </div>
-      </div>
+      </header>
 
       {leaderboard.length === 0 ? (
         <EmptyState
