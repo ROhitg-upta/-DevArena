@@ -1,0 +1,80 @@
+/* Canonical Family & LFE Sans webfonts for the DevArena landing page */
+@font-face {
+  font-family: 'Family';
+  src: url('https://assets.21st.dev/42nd/studio/97d0af6f0e8427b0b6429d3f77c431150aa266e7c35b90cd4035c6f004251a46/assets/Family-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LFE Sans';
+  src: url('https://assets.21st.dev/42nd/studio/1aaf82099220a7571fc031ea2d9000b528951f6431813028af41bc02efbe7c70/assets/LFESans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LFE Sans';
+  src: url('https://assets.21st.dev/42nd/studio/1aaf82099220a7571fc031ea2d9000b528951f6431813028af41bc02efbe7c70/assets/LFESans-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LFE Sans';
+  src: url('https://assets.21st.dev/42nd/studio/1aaf82099220a7571fc031ea2d9000b528951f6431813028af41bc02efbe7c70/assets/LFESans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LFE';
+  src: url('https://assets.21st.dev/42nd/studio/1aaf82099220a7571fc031ea2d9000b528951f6431813028af41bc02efbe7c70/assets/LFESans-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'LFE';
+  src: url('https://assets.21st.dev/42nd/studio/1aaf82099220a7571fc031ea2d9000b528951f6431813028af41bc02efbe7c70/assets/LFESans-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+/* Family color variables scoped cleanly to the landing page wrapper */
+.family-landing-page {
+  --app-green: #34c759;
+  --app-gray: #747484;
+  --app-blue: #018dff;
+  --app-pink: #f966ac;
+  --graphic-green: #44c67f;
+  --graphic-blue: #7dc4ff;
+  --graphic-blue-alt: #4dafff;
+  --graphic-purple: #5f5de7;
+  --graphic-yellow: #ffcf7b;
+  --graphic-orange: #ff5310;
+  --heading: #343433;
+  --body: #494440;
+  --body-muted: #848281;
+  --gray-light: #f2f0ed;
+  --beige: #fbfaf9;
+  --beige-dark: #eaeaea;
+  --focus: #848281;
+  --white: #ffffff;
+  --blue: #3784f4;
+  --green: #44c67f;
+  --yellow: #ffbe4c;
+  --gold: #ca9230;
+  --border: #eaeaea;
+  --transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Override app theme vars locally so shared components (e.g. DevArenaLogo) stay crisp on white even when html.dark is active */
+  --foreground: #171717;
+  --foreground-secondary: #474645;
+  --muted-foreground: #848281;
+  --primary: #ff5310;
+  --primary-hover: #e84405;
+  --ring: #848281;
+
+  background: #ffffff;
+  color: #343433;
+  color-scheme: light;
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
+  isolation: isolate;
+}

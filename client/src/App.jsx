@@ -72,9 +72,11 @@ export function App() {
               <BrowserRouter>
                 <Suspense fallback={<PageFallback />}>
                   <Routes>
+                    {/* Dedicated Family-inspired landing page (own header + footer) */}
+                    <Route index element={<HomePage />} />
+
                     {/* Public & Guest Shell */}
                     <Route element={<PublicShell />}>
-                      <Route index element={<HomePage />} />
                       {DesignSystemPage && (
                         <Route path="design-system" element={<DesignSystemPage />} />
                       )}
