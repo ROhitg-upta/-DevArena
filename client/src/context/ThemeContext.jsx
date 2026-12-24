@@ -8,12 +8,12 @@ const MOTION_STORAGE_KEY = 'devarena-reduced-motion';
 const VALID_THEMES = ['light', 'dark', 'system'];
 
 const getStoredTheme = () => {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    return VALID_THEMES.includes(saved) ? saved : 'dark';
+    return VALID_THEMES.includes(saved) ? saved : 'light';
   } catch {
-    return 'dark';
+    return 'light';
   }
 };
 

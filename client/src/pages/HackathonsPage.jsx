@@ -1,23 +1,54 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Plus, RefreshCw, Search, Trophy, X } from 'lucide-react';
+import { AlertCircle, Compass, Plus, RefreshCw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { listHackathonsApi } from '@/api/hackathon.api';
 import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/context/ToastContext';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { HackathonCard } from '@/components/hackathons/HackathonCard';
 import { HackathonCardSkeleton } from '@/components/hackathons/HackathonCardSkeleton';
 import { EmptyState } from '@/components/hackathons/EmptyState';
 import { Pagination } from '@/components/hackathons/Pagination';
 
-const selectClass =
-  'h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+const CATEGORY_CHIPS = [
+  { label: 'All', value: '' },
+  { label: 'AI', value: 'AI' },
+  { label: 'Web3', value: 'Web3' },
+  { label: 'Open Source', value: 'Open Source' },
+  { label: 'Design', value: 'Design' },
+  { label: 'Beginner Friendly', value: 'Beginner' },
+];
+
+const BOOKMARK_KEY = 'devarena-bookmarked-hackathons';
+
+const readBookmarks = () => {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(BOOKMARK_KEY) || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+};
 
 export function HackathonsPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const canCreate = user && (user.role === 'organizer' || user.role === 'admin');
 
   const [searchInput, setSearchInput] = useState('');
+  const [selectedChip, setSelectedChip] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [bookmarks, setBookmarks] = useState(readBookmarks);
+
   const [filters, setFilters] = useState({
     search: '',
     mode: '',
@@ -36,15 +67,14 @@ export function HackathonsPage() {
   });
 
   useEffect(() => {
+    const combined = (searchInput.trim() || selectedChip).trim();
     const timer = setTimeout(() => {
       setFilters((prev) =>
-        prev.search === searchInput.trim()
-          ? prev
-          : { ...prev, search: searchInput.trim(), page: 1 }
+        prev.search === combined ? prev : { ...prev, search: combined, page: 1 }
       );
-    }, 300);
+    }, 260);
     return () => clearTimeout(timer);
-  }, [searchInput]);
+  }, [searchInput, selectedChip]);
 
   const loadHackathons = useCallback(async () => {
     setState((prev) => ({ ...prev, loading: true, error: '' }));
@@ -70,12 +100,31 @@ export function HackathonsPage() {
     loadHackathons();
   }, [loadHackathons]);
 
+  const toggleBookmark = (hackathon) => {
+    const id = hackathon.id || hackathon._id || hackathon.slug;
+    setBookmarks((prev) => {
+      const exists = prev.includes(id);
+      const next = exists ? prev.filter((item) => item !== id) : [...prev, id];
+      try {
+        window.localStorage.setItem(BOOKMARK_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      toast.info(
+        exists ? `Removed ${hackathon.title} from bookmarks.` : `Saved ${hackathon.title} to bookmarks.`
+      );
+      return next;
+    });
+  };
+
   const updateFilter = (key, value) => {
-    setFilters((prev) => ({ ...prev, [key]: value, page: 1 }));
+    const normalized = value === '__all__' ? '' : value;
+    setFilters((prev) => ({ ...prev, [key]: normalized, page: 1 }));
   };
 
   const resetFilters = () => {
     setSearchInput('');
+    setSelectedChip('');
     setFilters({
       search: '',
       mode: '',
@@ -88,158 +137,300 @@ export function HackathonsPage() {
   };
 
   const hasActiveFilters = Boolean(
-    filters.search || filters.mode || filters.status || filters.timeframe || filters.sort !== 'newest'
+    filters.search ||
+      filters.mode ||
+      filters.status ||
+      filters.timeframe ||
+      filters.sort !== 'newest' ||
+      selectedChip
   );
 
+  const activeFilterCount = [filters.mode, filters.status, filters.timeframe].filter(Boolean).length;
+
+  const { featured, rest } = useMemo(() => {
+    const showFeatured =
+      filters.page === 1 && !filters.search && !filters.mode && !filters.status && !filters.timeframe;
+    if (showFeatured && state.hackathons.length >= 2) {
+      return {
+        featured: state.hackathons.slice(0, 2),
+        rest: state.hackathons.slice(2),
+      };
+    }
+    return { featured: [], rest: state.hackathons };
+  }, [state.hackathons, filters.page, filters.search, filters.mode, filters.status, filters.timeframe]);
+
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">Explore Hackathons</h1>
-          <p className="text-sm text-muted-foreground sm:text-base">
-            Discover upcoming, live, and completed builder events across DevArena.
+    <div className="mx-auto max-w-[1280px] space-y-10 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      {/* Page Header */}
+      <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="space-y-3">
+          <p className="font-overline text-primary">DISCOVER</p>
+          <h1 className="font-display text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[1.04] tracking-[-0.035em] text-foreground">
+            Find your next build.
+          </h1>
+          <p className="max-w-xl text-base leading-relaxed text-muted-foreground sm:text-[17px]">
+            Explore live, upcoming, and completed hackathons hosted across DevArena.
           </p>
         </div>
 
         {canCreate && (
-          <Button asChild>
+          <Button size="lg" asChild className="w-full sm:w-auto">
             <Link to="/dashboard/hackathons/new">
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4" strokeWidth={2} />
               Host a Hackathon
             </Link>
           </Button>
         )}
-      </div>
+      </header>
 
-      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="relative sm:col-span-2 lg:col-span-2">
-          <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by title, theme, or tag..."
-            className="pl-9 pr-8"
-            aria-label="Search hackathons"
-          />
-          {searchInput && (
-            <button
-              type="button"
-              onClick={() => setSearchInput('')}
-              aria-label="Clear search"
-              className="absolute inset-y-0 right-0 flex w-8 items-center justify-center text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+      {/* Sticky Search Bar & Filter Chips */}
+      <section aria-label="Search and filter hackathons" className="space-y-4">
+        <div className="glass-nav sticky top-[68px] z-30 rounded-[20px] border border-hairline p-3 shadow-[var(--elev-sm)] sm:p-3.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <Input
+                value={searchInput}
+                onChange={(e) => {
+                  setSearchInput(e.target.value);
+                  if (e.target.value.trim()) setSelectedChip('');
+                }}
+                placeholder="Search by title, theme, or tag..."
+                aria-label="Search hackathons"
+                leftIcon={<Search strokeWidth={1.75} />}
+                rightElement={
+                  searchInput ? (
+                    <button
+                      type="button"
+                      onClick={() => setSearchInput('')}
+                      aria-label="Clear search"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null
+                }
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant={filtersOpen || activeFilterCount > 0 ? 'primary' : 'secondary'}
+                onClick={() => setFiltersOpen((prev) => !prev)}
+                aria-expanded={filtersOpen}
+                className="flex-1 sm:flex-none"
+              >
+                <SlidersHorizontal className="h-4 w-4" strokeWidth={1.75} />
+                <span>Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+              </Button>
+
+              <div className="w-[152px] shrink-0">
+                <Select
+                  value={filters.sort}
+                  onValueChange={(value) => updateFilter('sort', value)}
+                >
+                  <SelectTrigger aria-label="Sort hackathons" className="rounded-full bg-card">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Newest</SelectItem>
+                    <SelectItem value="startDate">Soonest</SelectItem>
+                    <SelectItem value="prizePool">Top Prize</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </div>
+
+          {filtersOpen && (
+            <div className="mt-3 grid grid-cols-1 gap-3 border-t border-hairline pt-3 sm:grid-cols-3">
+              <Select
+                value={filters.mode || '__all__'}
+                onValueChange={(value) => updateFilter('mode', value)}
+              >
+                <SelectTrigger aria-label="Filter by mode">
+                  <SelectValue placeholder="All modes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All modes</SelectItem>
+                  <SelectItem value="online">Online</SelectItem>
+                  <SelectItem value="offline">In-person</SelectItem>
+                  <SelectItem value="hybrid">Hybrid</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={filters.timeframe || '__all__'}
+                onValueChange={(value) => updateFilter('timeframe', value)}
+              >
+                <SelectTrigger aria-label="Filter by timeframe">
+                  <SelectValue placeholder="Any timeframe" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">Any timeframe</SelectItem>
+                  <SelectItem value="upcoming">Upcoming</SelectItem>
+                  <SelectItem value="live">Live now</SelectItem>
+                  <SelectItem value="past">Past</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={filters.status || '__all__'}
+                onValueChange={(value) => updateFilter('status', value)}
+              >
+                <SelectTrigger aria-label="Filter by status">
+                  <SelectValue placeholder="All statuses" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__all__">All statuses</SelectItem>
+                  <SelectItem value="published">Open / Published</SelectItem>
+                  <SelectItem value="completed">Completed</SelectItem>
+                  <SelectItem value="cancelled">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           )}
         </div>
 
-        <select
-          aria-label="Filter by mode"
-          className={selectClass}
-          value={filters.mode}
-          onChange={(e) => updateFilter('mode', e.target.value)}
-        >
-          <option value="">All modes</option>
-          <option value="online">Online</option>
-          <option value="offline">Offline</option>
-          <option value="hybrid">Hybrid</option>
-        </select>
+        {/* Category Filter Chips */}
+        <div className="flex flex-wrap items-center gap-2">
+          {CATEGORY_CHIPS.map((chip) => {
+            const active = selectedChip === chip.value && !searchInput.trim();
+            return (
+              <button
+                key={chip.label}
+                type="button"
+                onClick={() => {
+                  setSearchInput('');
+                  setSelectedChip(chip.value);
+                }}
+                aria-pressed={active}
+                className={cn(
+                  'inline-flex h-9 items-center rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color,transform] active:scale-[0.98] cursor-pointer',
+                  active
+                    ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                    : 'border-hairline bg-card text-foreground-secondary hover:border-border-strong hover:text-foreground'
+                )}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
 
-        <select
-          aria-label="Filter by timeframe"
-          className={selectClass}
-          value={filters.timeframe}
-          onChange={(e) => updateFilter('timeframe', e.target.value)}
-        >
-          <option value="">Any timeframe</option>
-          <option value="upcoming">Upcoming</option>
-          <option value="live">Live now</option>
-          <option value="past">Past</option>
-        </select>
-
-        <div className="flex gap-2">
-          <select
-            aria-label="Filter by status"
-            className={selectClass}
-            value={filters.status}
-            onChange={(e) => updateFilter('status', e.target.value)}
-          >
-            <option value="">All statuses</option>
-            <option value="published">Published</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-
-          <select
-            aria-label="Sort hackathons"
-            className={selectClass}
-            value={filters.sort}
-            onChange={(e) => updateFilter('sort', e.target.value)}
-          >
-            <option value="newest">Newest</option>
-            <option value="startDate">Soonest</option>
-            <option value="prizePool">Top Prize</option>
-          </select>
-        </div>
-
-        {hasActiveFilters && (
-          <div className="flex justify-end sm:col-span-2 lg:col-span-5">
-            <Button variant="ghost" size="sm" onClick={resetFilters}>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="ml-auto inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-primary transition-colors hover:bg-accent cursor-pointer"
+            >
               <X className="h-3.5 w-3.5" />
               Clear filters
-            </Button>
-          </div>
-        )}
-      </div>
+            </button>
+          )}
+        </div>
+      </section>
 
+      {/* Content */}
       {state.loading ? (
-        <HackathonCardSkeleton count={6} />
+        <div className="space-y-10" aria-busy="true" aria-label="Loading hackathons">
+          <HackathonCardSkeleton count={2} featured />
+          <HackathonCardSkeleton count={6} />
+        </div>
       ) : state.error ? (
         <EmptyState
           icon={AlertCircle}
           title="Could not load hackathons"
           description={state.error}
           action={
-            <Button variant="outline" onClick={loadHackathons}>
-              <RefreshCw className="h-4 w-4" />
-              Retry
+            <Button variant="secondary" onClick={loadHackathons}>
+              <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
+              Try again
             </Button>
           }
         />
       ) : state.hackathons.length === 0 ? (
         <EmptyState
-          icon={Trophy}
-          title="No hackathons found"
+          icon={Compass}
+          title="No hackathons match these filters"
           description={
             hasActiveFilters
-              ? 'No events matched your search and filters. Try broadening your query.'
-              : 'No published hackathons are available right now. Check back soon!'
+              ? 'Try clearing a filter chip or broadening your search query.'
+              : 'No published hackathons are live right now. Check back shortly.'
           }
           action={
             hasActiveFilters ? (
-              <Button variant="outline" onClick={resetFilters}>
-                Reset filters
+              <Button variant="primary" onClick={resetFilters}>
+                Clear filters
               </Button>
             ) : canCreate ? (
-              <Button asChild>
+              <Button variant="primary" asChild>
                 <Link to="/dashboard/hackathons/new">Create the first hackathon</Link>
               </Button>
             ) : null
           }
         />
       ) : (
-        <>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {state.hackathons.map((hackathon) => (
-              <HackathonCard key={hackathon.id} hackathon={hackathon} />
-            ))}
-          </div>
+        <div className="space-y-12">
+          {featured.length > 0 && (
+            <section aria-labelledby="featured-heading" className="space-y-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  id="featured-heading"
+                  className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                >
+                  Featured Arenas
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                {featured.map((hackathon) => {
+                  const id = hackathon.id || hackathon._id || hackathon.slug;
+                  return (
+                    <HackathonCard
+                      key={id}
+                      hackathon={hackathon}
+                      featured
+                      bookmarked={bookmarks.includes(id)}
+                      onToggleBookmark={toggleBookmark}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {rest.length > 0 && (
+            <section aria-labelledby="all-events-heading" className="space-y-5">
+              {featured.length > 0 && (
+                <h2
+                  id="all-events-heading"
+                  className="font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground"
+                >
+                  All Hackathons
+                </h2>
+              )}
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {rest.map((hackathon) => {
+                  const id = hackathon.id || hackathon._id || hackathon.slug;
+                  return (
+                    <HackathonCard
+                      key={id}
+                      hackathon={hackathon}
+                      bookmarked={bookmarks.includes(id)}
+                      onToggleBookmark={toggleBookmark}
+                    />
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           <Pagination
             pagination={state.pagination}
-            onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
+            onPageChange={(page) => {
+              setFilters((prev) => ({ ...prev, page }));
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           />
-        </>
+        </div>
       )}
     </div>
   );

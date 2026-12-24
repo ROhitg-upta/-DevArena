@@ -22,7 +22,7 @@ export const Textarea = forwardRef(function Textarea(
       aria-invalid={error ? true : props['aria-invalid']}
       aria-describedby={describedBy}
       className={cn(
-        'flex min-h-[104px] w-full rounded-lg border border-input bg-surface-inset px-3.5 py-2.5 text-base text-foreground shadow-[var(--elev-xs)] transition-[border-color,background-color,box-shadow] duration-150 sm:text-sm',
+        'flex min-h-[112px] w-full rounded-[14px] border border-input bg-card px-4 py-3 text-base text-foreground shadow-[var(--elev-xs)] transition-[border-color,background-color,box-shadow] duration-150 sm:text-sm',
         'placeholder:text-muted-foreground/80',
         'hover:border-border-strong',
         'focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',

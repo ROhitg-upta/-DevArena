@@ -2,19 +2,18 @@ import { cva } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const cardVariants = cva(
-  'relative rounded-xl border text-card-foreground transition-[transform,border-color,background-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]',
+  'relative rounded-[20px] border text-card-foreground transition-[transform,border-color,background-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
   {
     variants: {
       variant: {
-        default:
-          'border-hairline bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]',
+        default: 'border-hairline bg-card shadow-[var(--elev-sm)]',
         interactive:
-          'border-hairline bg-card shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] hover:-translate-y-[2px] hover:border-border-strong hover:bg-surface-elevated',
-        elevated:
-          'border-border-strong bg-surface-elevated shadow-[inset_0_1px_0_rgba(255,255,255,0.06),var(--elev-md)]',
-        inset: 'rounded-lg border-hairline bg-surface-inset',
+          'border-hairline bg-card shadow-[var(--elev-sm)] hover:-translate-y-[2px] hover:border-border-strong hover:shadow-[var(--elev-md)]',
+        elevated: 'border-hairline bg-card shadow-[var(--elev-md)]',
+        hero: 'rounded-[28px] border-hairline bg-card shadow-[var(--elev-md)]',
+        inset: 'rounded-[16px] border-hairline bg-surface-inset',
         featured:
-          'border-ember-500/35 bg-card shadow-[inset_0_1px_0_rgba(255,107,61,0.28)]',
+          'rounded-[28px] border-ember-500/30 bg-card shadow-[var(--elev-md)]',
       },
     },
     defaultVariants: {

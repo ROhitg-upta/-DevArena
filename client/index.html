@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11100e" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)" />
     <meta
       name="description"
       content="DevArena is a precision hackathon management platform for organizers, teams, and judges."
@@ -21,7 +21,7 @@
       (function () {
         try {
           var stored = localStorage.getItem('devarena-theme');
-          var theme = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'dark';
+          var theme = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'light';
           var isDark =
             theme === 'dark' ||
             (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -33,7 +33,7 @@
             root.setAttribute('data-reduced-motion', 'true');
           }
         } catch (e) {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('dark');
         }
       })();
     </script>

@@ -35,7 +35,7 @@ export const Input = forwardRef(function Input(
       aria-invalid={error ? true : props['aria-invalid']}
       aria-describedby={describedBy}
       className={cn(
-        'flex h-11 w-full rounded-lg border border-input bg-surface-inset px-3.5 py-2 text-base text-foreground shadow-[var(--elev-xs)] transition-[border-color,background-color,box-shadow] duration-150 sm:text-sm',
+        'flex h-11 w-full rounded-[14px] border border-input bg-card px-4 py-2 text-base text-foreground shadow-[var(--elev-xs)] transition-[border-color,background-color,box-shadow] duration-150 sm:text-sm',
         'placeholder:text-muted-foreground/80',
         'hover:border-border-strong',
         'focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
