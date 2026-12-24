@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { SocketProvider } from '@/context/SocketContext';
 import { ToastProvider } from '@/context/ToastContext';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { GuestRoute } from '@/components/auth/GuestRoute';
@@ -36,6 +37,9 @@ const LoginPage = lazyNamed(() => import('@/pages/LoginPage'), 'LoginPage');
 const RegisterPage = lazyNamed(() => import('@/pages/RegisterPage'), 'RegisterPage');
 const ProfilePage = lazyNamed(() => import('@/pages/ProfilePage'), 'ProfilePage');
 const NotFoundPage = lazyNamed(() => import('@/pages/NotFoundPage'), 'NotFoundPage');
+const DesignSystemPage = import.meta.env.DEV
+  ? lazyNamed(() => import('@/pages/DesignSystemPage'), 'DesignSystemPage')
+  : null;
 
 function PageFallback() {
   return (
@@ -60,13 +64,17 @@ export function App() {
     <ErrorBoundary>
       <AuthProvider>
         <ToastProvider>
-          <SocketProvider>
-            <BrowserRouter>
-              <Suspense fallback={<PageFallback />}>
-                <Routes>
-                  <Route element={<AppLayout />}>
-                    <Route index element={<HomePage />} />
-                    <Route path="hackathons" element={<HackathonsPage />} />
+          <TooltipProvider>
+            <SocketProvider>
+              <BrowserRouter>
+                <Suspense fallback={<PageFallback />}>
+                  <Routes>
+                    <Route element={<AppLayout />}>
+                      <Route index element={<HomePage />} />
+                      {DesignSystemPage && (
+                        <Route path="design-system" element={<DesignSystemPage />} />
+                      )}
+                      <Route path="hackathons" element={<HackathonsPage />} />
                     <Route path="hackathons/:slug" element={<HackathonDetailPage />} />
                     <Route path="hackathons/:hackathonId/leaderboard" element={<LeaderboardPage />} />
                     <Route path="projects/:id" element={<ProjectDetailPage />} />
@@ -186,7 +194,8 @@ export function App() {
               </Suspense>
             </BrowserRouter>
           </SocketProvider>
-        </ToastProvider>
+        </TooltipProvider>
+      </ToastProvider>
       </AuthProvider>
     </ErrorBoundary>
   );
