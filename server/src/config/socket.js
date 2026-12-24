@@ -5,6 +5,7 @@ let ioInstance = null;
 
 export const initSocket = (httpServer) => {
   ioInstance = new Server(httpServer, {
+    transports: ['websocket', 'polling'],
     cors: {
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);

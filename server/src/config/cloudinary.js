@@ -2,7 +2,11 @@ import { v2 as cloudinary } from 'cloudinary';
 import { env } from './env.js';
 
 export const isCloudinaryConfigured = () =>
-  Boolean(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET);
+  Boolean(
+    String(env.CLOUDINARY_CLOUD_NAME || '').trim() &&
+      String(env.CLOUDINARY_API_KEY || '').trim() &&
+      String(env.CLOUDINARY_API_SECRET || '').trim()
+  );
 
 export const configureCloudinary = () => {
   if (!isCloudinaryConfigured()) {
@@ -10,9 +14,9 @@ export const configureCloudinary = () => {
   }
 
   cloudinary.config({
-    cloud_name: env.CLOUDINARY_CLOUD_NAME,
-    api_key: env.CLOUDINARY_API_KEY,
-    api_secret: env.CLOUDINARY_API_SECRET,
+    cloud_name: env.CLOUDINARY_CLOUD_NAME.trim(),
+    api_key: env.CLOUDINARY_API_KEY.trim(),
+    api_secret: env.CLOUDINARY_API_SECRET.trim(),
     secure: true,
   });
 
