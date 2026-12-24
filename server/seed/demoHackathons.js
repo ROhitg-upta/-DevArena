@@ -9,10 +9,16 @@ const BCRYPT_SALT_ROUNDS = 12;
 
 /**
  * Five realistic published demo hackathons aligned with the DevArena Hackathon schema.
- * Note: Hackathon schema stores status ('published'), prizePool (numeric INR amount),
- * and banner ({ url, publicId }); leaving banner.url blank triggers the deterministic
- * GeneratedBanner gradient fallback in the frontend.
+ * Each event references a local 1600x900 WebP banner under /images/hackathons/.
+ * Banner updates use $set so rerunning populates images without overwriting edited copy.
  */
+const EXISTING_BANNER_UPDATES = [
+  {
+    slug: 'devarena-global-buildfest-2027',
+    banner: { url: '/images/hackathons/devarena-global-buildfest.webp', publicId: null },
+  },
+];
+
 const DEMO_HACKATHONS = [
   {
     slug: 'ai-build-sprint',
@@ -29,7 +35,7 @@ const DEMO_HACKATHONS = [
     minTeamSize: 1,
     maxTeamSize: 4,
     status: 'published',
-    banner: { url: '', publicId: '' },
+    banner: { url: '/images/hackathons/ai-build-sprint.webp', publicId: null },
     tags: ['ai', 'ml', 'agents', 'online'],
     rules: [
       'All core project code must be written during the official sprint window.',
@@ -53,7 +59,7 @@ const DEMO_HACKATHONS = [
     minTeamSize: 1,
     maxTeamSize: 4,
     status: 'published',
-    banner: { url: '', publicId: '' },
+    banner: { url: '/images/hackathons/open-source-frontier.webp', publicId: null },
     tags: ['open-source', 'beginner-friendly', 'devtools', 'community'],
     rules: [
       'Projects must be released under an OSI-approved open-source license.',
@@ -77,7 +83,7 @@ const DEMO_HACKATHONS = [
     minTeamSize: 1,
     maxTeamSize: 4,
     status: 'published',
-    banner: { url: '', publicId: '' },
+    banner: { url: '/images/hackathons/design-systems-challenge.webp', publicId: null },
     tags: ['design', 'uiux', 'frontend', 'accessibility'],
     rules: [
       'Deliver an interactive live preview covering mobile (360px) and desktop layouts.',
@@ -101,7 +107,7 @@ const DEMO_HACKATHONS = [
     minTeamSize: 1,
     maxTeamSize: 4,
     status: 'published',
-    banner: { url: '', publicId: '' },
+    banner: { url: '/images/hackathons/web3-builders-jam.webp', publicId: null },
     tags: ['web3', 'blockchain', 'dapps', 'security'],
     rules: [
       'Deploy all smart contracts to a public testnet; never use mainnet funds.',
@@ -125,7 +131,7 @@ const DEMO_HACKATHONS = [
     minTeamSize: 1,
     maxTeamSize: 4,
     status: 'published',
-    banner: { url: '', publicId: '' },
+    banner: { url: '/images/hackathons/climate-tech-hack.webp', publicId: null },
     tags: ['climate', 'sustainability', 'iot', 'data'],
     rules: [
       'Solutions should target a measurable environmental or sustainability outcome.',
@@ -204,17 +210,22 @@ const runDemoSeed = async () => {
 
     let created = 0;
     let skipped = 0;
+    let bannersUpdated = 0;
 
     for (const item of DEMO_HACKATHONS) {
+      const { banner, ...insertFields } = item;
       const result = await Hackathon.updateOne(
         { slug: item.slug },
         {
           $setOnInsert: {
-            ...item,
+            ...insertFields,
             organizer: organizer._id,
             judges: [],
             resultsPublished: false,
             resultsPublishedAt: null,
+          },
+          $set: {
+            banner,
           },
         },
         { upsert: true }
@@ -224,6 +235,19 @@ const runDemoSeed = async () => {
         created += 1;
       } else {
         skipped += 1;
+      }
+      if (result.modifiedCount > 0) {
+        bannersUpdated += 1;
+      }
+    }
+
+    for (const existing of EXISTING_BANNER_UPDATES) {
+      const result = await Hackathon.updateOne(
+        { slug: existing.slug },
+        { $set: { banner: existing.banner } }
+      );
+      if (result.modifiedCount > 0) {
+        bannersUpdated += 1;
       }
     }
 
@@ -235,6 +259,7 @@ const runDemoSeed = async () => {
           status: 'ok',
           created,
           skipped,
+          bannersUpdated,
           totalPublished,
           seededSlugs: DEMO_HACKATHONS.map((h) => h.slug),
         },
